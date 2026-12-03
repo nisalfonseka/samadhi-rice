@@ -75,17 +75,14 @@ const toNum = (v: string | undefined, d: number) => {
 const toBool = (v: string | undefined, d: boolean) => (v == null ? d : v === "true");
 const toStr = (v: string | undefined, d: string) => (v != null ? v : d);
 
-async function rawGetSettings(): Promise<ShopSettings> {
-  // If the database is unreachable, fall back to defaults so the storefront
-  // still renders instead of white-screening. An empty map makes every field
-  // below resolve to its DEFAULTS value.
-  let m = new Map<string, string>();
-  try {
-    const rows = await prisma.siteSetting.findMany();
-    m = new Map(rows.map((r) => [r.key, r.value]));
-  } catch (err) {
-    console.error("getSettings: database unavailable, using defaults", err);
-  }
+const getCachedSettingsRows = unstable_cache(
+  async () => prisma.siteSetting.findMany(),
+  ["site-settings-rows-v2"],
+  { revalidate: 60, tags: ["settings"] },
+);
+
+function settingsFromRows(rows: { key: string; value: string }[]): ShopSettings {
+  const m = new Map(rows.map((r) => [r.key, r.value]));
   return {
     deliveryFeeFlat: toNum(m.get("delivery_fee_flat"), DEFAULTS.deliveryFeeFlat),
     freeDeliveryEnabled: toBool(m.get("free_delivery_enabled"), DEFAULTS.freeDeliveryEnabled),
@@ -117,11 +114,16 @@ async function rawGetSettings(): Promise<ShopSettings> {
   };
 }
 
-export const getSettings = unstable_cache(
-  rawGetSettings,
-  ["site-settings"],
-  { revalidate: 60, tags: ["settings"] },
-);
+export async function getSettings(): Promise<ShopSettings> {
+  try {
+    return settingsFromRows(await getCachedSettingsRows());
+  } catch (err) {
+    // Keep the storefront available, but do not cache outage defaults. The
+    // next request should retry the database immediately.
+    console.error("getSettings: database unavailable, using defaults", err);
+    return { ...DEFAULTS };
+  }
+}
 
 export async function saveSettings(values: Record<string, string>) {
   await Promise.all(

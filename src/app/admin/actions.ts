@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { assertAdmin } from "@/lib/admin-guard";
@@ -492,6 +492,7 @@ export async function createBranch(formData: FormData) {
     },
   });
   await logActivity(session.user, "Added branch", { entity: name });
+  revalidateTag("branches", { expire: 0 });
   revalidatePath("/admin/settings");
   revalidatePath("/branches");
   revalidatePath("/");
@@ -516,6 +517,7 @@ export async function updateBranch(id: string, formData: FormData) {
     },
   });
   await logActivity(session.user, "Updated branch", { entity: name });
+  revalidateTag("branches", { expire: 0 });
   revalidatePath("/admin/settings");
   revalidatePath("/branches");
   revalidatePath("/");
@@ -525,6 +527,7 @@ export async function deleteBranch(id: string) {
   const session = await assertAdmin();
   const b = await prisma.branch.delete({ where: { id } });
   await logActivity(session.user, "Deleted branch", { entity: b.name });
+  revalidateTag("branches", { expire: 0 });
   revalidatePath("/admin/settings");
   revalidatePath("/");
 }

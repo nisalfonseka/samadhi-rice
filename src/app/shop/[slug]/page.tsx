@@ -33,7 +33,7 @@ export async function generateMetadata({
   params: Params;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = await getProductBySlug(slug).catch(() => null);
+  const product = await getProductBySlug(slug);
   if (!product) return { title: "Rice not found", robots: { index: false } };
   const title = cleanPageTitle(product.metaTitle ?? product.name);
   const description =
@@ -71,7 +71,7 @@ export async function generateMetadata({
 export default async function ProductPage({ params }: { params: Params }) {
   const { slug } = await params;
 
-  const product = await getProductBySlug(slug).catch(() => null);
+  const product = await getProductBySlug(slug);
   if (!product) notFound();
 
   const related = await getRelatedProducts(

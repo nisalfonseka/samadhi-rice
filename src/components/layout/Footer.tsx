@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Logo from "@/components/ui/Logo";
 import { getSettings } from "@/lib/services/settings.service";
-import { prisma } from "@/lib/db";
+import { getBranches } from "@/lib/services/branch.service";
 
 const COLS = [
   {
@@ -63,9 +63,7 @@ function SocialIcon({ label, href, path }: { label: string; href: string; path: 
 export default async function Footer() {
   const [s, branches] = await Promise.all([
     getSettings(),
-    prisma.branch
-      .findMany({ orderBy: { position: "asc" } })
-      .catch(() => []),
+    getBranches(),
   ]);
 
   const socials = [

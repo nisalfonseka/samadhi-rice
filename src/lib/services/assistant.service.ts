@@ -66,16 +66,17 @@ function settingsToMap(rows: { key: string; value: string }[]) {
   return new Map(rows.map((r) => [r.key, r.value]));
 }
 
-async function rawGetAssistantConfig(): Promise<AssistantConfig> {
-  let m = new Map<string, string>();
-  try {
-    const rows = await prisma.siteSetting.findMany({
+const getCachedAssistantRows = unstable_cache(
+  async () =>
+    prisma.siteSetting.findMany({
       where: { key: { in: Object.values(KEY) } },
-    });
-    m = settingsToMap(rows);
-  } catch {
-    /* DB unavailable — fall back to defaults */
-  }
+    }),
+  ["assistant-config-rows-v2"],
+  { revalidate: 60, tags: ["assistant"] },
+);
+
+function assistantConfigFromRows(rows: { key: string; value: string }[]): AssistantConfig {
+  const m = settingsToMap(rows);
 
   let docs: AssistantDoc[] = [];
   try {
@@ -107,11 +108,16 @@ async function rawGetAssistantConfig(): Promise<AssistantConfig> {
   };
 }
 
-export const getAssistantConfig = unstable_cache(
-  rawGetAssistantConfig,
-  ["assistant-config"],
-  { revalidate: 60, tags: ["assistant"] },
-);
+export async function getAssistantConfig(): Promise<AssistantConfig> {
+  try {
+    return assistantConfigFromRows(await getCachedAssistantRows());
+  } catch (err) {
+    // Do not cache fallback config: a recovered database should take effect on
+    // the very next request, especially when the assistant is disabled.
+    console.error("getAssistantConfig: database unavailable, using defaults", err);
+    return assistantConfigFromRows([]);
+  }
+}
 
 export async function saveAssistantConfig(input: {
   enabled: boolean;
