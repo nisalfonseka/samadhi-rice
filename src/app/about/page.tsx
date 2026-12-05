@@ -47,7 +47,7 @@ export default function AboutPage() {
           </p>
           <h1 className="font-display text-[clamp(2.4rem,6vw,4.8rem)] font-medium leading-[0.98] text-rice-50">
             From the paddy field<br />
-            <span className="italic text-harvest-300">to your table.</span>
+            <span className="text-harvest-300">to your table.</span>
           </h1>
         </div>
       </section>

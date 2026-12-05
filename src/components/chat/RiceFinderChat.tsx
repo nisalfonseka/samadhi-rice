@@ -655,7 +655,7 @@ function SignInPrompt() {
       </p>
       <Link
         href="/login"
-        className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-husk px-3 py-2 text-xs font-medium text-rice-50 transition-colors hover:bg-husk/85"
+        className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-paddy-900 px-3 py-2 text-xs font-medium text-rice-50 transition-colors hover:bg-husk/85"
       >
         Sign in
       </Link>
@@ -831,12 +831,6 @@ function ProductDetailCard({ product }: { product: ProductDTO }) {
           <span className="text-husk/55">
             {soldOut ? "Out of stock" : `${product.stockKg} kg available`}
           </span>
-          {product.origin && (
-            <>
-              <span className="text-husk/25">·</span>
-              <span className="truncate text-husk/55">{product.origin}</span>
-            </>
-          )}
         </div>
 
         <div className="mt-3 flex gap-1.5">
@@ -848,7 +842,7 @@ function ProductDetailCard({ product }: { product: ProductDTO }) {
                 ? "cursor-not-allowed bg-husk/10 text-husk/40"
                 : added
                   ? "bg-paddy-600 text-rice-50"
-                  : "bg-husk text-rice-50 hover:-translate-y-px hover:bg-husk/85 hover:shadow-sm"
+                  : "bg-paddy-900 text-rice-50 hover:-translate-y-px hover:bg-husk/85 hover:shadow-sm"
             }`}
           >
             {added ? "Added ✓" : "Add to cart"}
@@ -933,7 +927,7 @@ function Composer({
             type="submit"
             disabled={!input.trim() || streaming || !enabled}
             aria-label="Send message"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-husk text-rice-50 transition-all duration-200 hover:-translate-y-px hover:bg-husk/85 disabled:translate-y-0 disabled:cursor-not-allowed disabled:bg-husk/20 disabled:hover:translate-y-0"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-paddy-900 text-rice-50 transition-all duration-200 hover:-translate-y-px hover:bg-husk/85 disabled:translate-y-0 disabled:cursor-not-allowed disabled:bg-husk/20 disabled:hover:translate-y-0"
           >
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden>
               <path d="M5 12h13M12 5l7 7-7 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -953,7 +947,7 @@ function Composer({
 function UserBubble({ content }: { content: string }) {
   return (
     <div className="rfc-rise flex justify-end">
-      <div className="max-w-[80%] rounded-2xl rounded-tr-md bg-husk px-4 py-2.5 text-sm leading-relaxed text-rice-50">
+      <div className="max-w-[80%] rounded-2xl rounded-tr-md bg-paddy-900 px-4 py-2.5 text-sm leading-relaxed text-rice-50">
         {content}
       </div>
     </div>
@@ -1087,7 +1081,7 @@ function InlineProductCard({ product }: { product: ProductDTO }) {
             ? "cursor-not-allowed bg-husk/10 text-husk/30"
             : added
               ? "bg-paddy-600 text-rice-50"
-              : "bg-husk text-rice-50 hover:-translate-y-px hover:bg-husk/85 hover:shadow-sm"
+              : "bg-paddy-900 text-rice-50 hover:-translate-y-px hover:bg-husk/85 hover:shadow-sm"
         }`}
       >
         {added ? (

@@ -65,7 +65,8 @@ export default function FloatingActions({
       )}
 
       <div className="flex items-center gap-3">
-        {/* WhatsApp */}
+        {/* WhatsApp — only once a number is set in admin settings */}
+        {whatsapp && (
         <a
           href={`https://wa.me/${whatsapp}`}
           target="_blank"
@@ -78,6 +79,7 @@ export default function FloatingActions({
             <path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3m4.1 11.8a2.5 2.5 0 0 1-1.7 1.2c-.4 0-.4.3-2.4-.5a11 11 0 0 1-4.2-3.7 4.9 4.9 0 0 1-1-2.6 2.8 2.8 0 0 1 .9-2.1.9.9 0 0 1 .7-.3h.5c.1 0 .3 0 .5.4l.7 1.6q.15.2 0 .5l-.4.4c-.1.1-.2.3-.1.5a6.5 6.5 0 0 0 1.2 1.5 5.9 5.9 0 0 0 1.7 1c.2.1.4.1.5-.1s.6-.7.7-.9.3-.2.5-.1 1.3.7 1.5.7.1.4.1.5" />
           </svg>
         </a>
+        )}
 
         {/* assistant toggle */}
         {assistant.enabled && (

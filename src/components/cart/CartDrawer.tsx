@@ -70,8 +70,8 @@ export default function CartDrawer({
       {/* panel */}
       <aside
         className={cn(
-          "absolute right-0 top-0 flex h-full w-[min(27rem,100vw)] flex-col bg-rice-50 shadow-[-24px_0_60px_-30px_rgba(34,31,23,0.6)] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
-          isOpen ? "translate-x-0" : "translate-x-full",
+          "absolute right-0 top-0 flex h-full w-[min(27rem,100vw)] flex-col bg-rice-50 transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
+          isOpen ? "translate-x-0 shadow-[-24px_0_60px_-30px_rgba(34,31,23,0.6)]" : "translate-x-full",
         )}
         role="dialog"
         aria-label="Shopping cart"

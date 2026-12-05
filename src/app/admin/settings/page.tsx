@@ -86,7 +86,7 @@ export default async function AdminSettingsPage() {
             </label>
             <label className="flex items-center gap-2.5 text-sm text-husk">
               <input type="checkbox" name="payhere_enabled" defaultChecked={s.payhereEnabled} className="h-4 w-4 accent-paddy-800" />
-              PayHere (card / online) — requires merchant keys in <code className="mx-1 rounded bg-husk/8 px-1 py-px text-xs">.env.local</code>
+              Card / online payments (customers get 5% off) — PayHere gateway needs merchant keys in <code className="mx-1 rounded bg-husk/8 px-1 py-px text-xs">.env.local</code>
             </label>
           </div>
         </Section>
@@ -99,7 +99,7 @@ export default async function AdminSettingsPage() {
                 <input name="contact_phone" type="tel" defaultValue={s.contactPhone} className="ctrl" placeholder="+94 77 000 0000" />
               </Field>
               <Field label="WhatsApp number" hint="Digits only, with country code (no +).">
-                <input name="contact_whatsapp" type="tel" defaultValue={s.contactWhatsapp} className="ctrl" placeholder="94770000000" />
+                <input name="contact_whatsapp" type="tel" defaultValue={s.contactWhatsapp} className="ctrl" placeholder="e.g. 94713144430" />
               </Field>
             </div>
             <Field label="Email address">

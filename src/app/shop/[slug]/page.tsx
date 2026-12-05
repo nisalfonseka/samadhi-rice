@@ -115,13 +115,6 @@ export default async function ProductPage({ params }: { params: Params }) {
                 value: product.variety,
               }
             : undefined,
-          product.origin
-            ? {
-                "@type": "PropertyValue",
-                name: "Origin",
-                value: product.origin,
-              }
-            : undefined,
         ].filter(Boolean),
         offers: {
           "@type": "Offer",
@@ -171,8 +164,6 @@ export default async function ProductPage({ params }: { params: Params }) {
           <ProductGallery
             images={product.images}
             name={product.name}
-            badge={product.badge}
-            origin={product.origin}
             grain={grain}
             sinhala={product.sinhala}
             slug={product.slug}

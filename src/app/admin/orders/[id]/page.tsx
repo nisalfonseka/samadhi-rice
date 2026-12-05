@@ -5,6 +5,8 @@ import { formatLKR } from "@/lib/pricing";
 import OrderStatusSelect from "@/components/admin/OrderStatusSelect";
 import OrderSmsComposer from "@/components/admin/sms/OrderSmsComposer";
 import { StatusChip } from "@/components/admin/sms/SmsBits";
+import { PrintLinks } from "@/components/admin/orders/bits";
+import { paymentMethodLabel, paymentState } from "@/lib/order-meta";
 import { getSmsLogs } from "@/lib/services/sms.service";
 import { getSettings } from "@/lib/services/settings.service";
 import { SMS_EVENT_META, normalizeLkMobile, orderSmsVars } from "@/lib/sms";
@@ -36,26 +38,14 @@ export default async function AdminOrderDetailPage({
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl text-husk">{o.orderNo}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight text-husk">{o.orderNo}</h1>
           <p className="mt-1 text-husk-soft">
             Placed {new Date(o.createdAt).toLocaleString("en-LK", { dateStyle: "medium", timeStyle: "short" })}
           </p>
         </div>
         <div className="flex items-center gap-3">
           <OrderStatusSelect orderId={o.id} status={o.status} />
-          <a
-            href={`/api/admin/orders/${o.id}/invoice`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full bg-harvest-500 px-4 py-2 text-sm font-medium text-paddy-950 transition-colors hover:bg-harvest-400"
-          >
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-              <path d="M14 3v5h5" />
-              <path d="M9 14h6M9 18h4" />
-            </svg>
-            Invoice PDF
-          </a>
+          <PrintLinks id={o.id} size="md" />
         </div>
       </div>
 
@@ -76,6 +66,9 @@ export default async function AdminOrderDetailPage({
           </ul>
           <dl className="mt-4 space-y-1.5 border-t border-husk/10 pt-4 text-sm">
             <div className="flex justify-between text-husk-soft"><dt>Subtotal</dt><dd>{formatLKR(o.subtotal)}</dd></div>
+            {o.discount > 0 && (
+              <div className="flex justify-between text-husk-soft"><dt>Card payment discount (5%)</dt><dd>− {formatLKR(o.discount)}</dd></div>
+            )}
             <div className="flex justify-between text-husk-soft"><dt>Delivery</dt><dd>{o.deliveryFee === 0 ? "Free" : formatLKR(o.deliveryFee)}</dd></div>
             <div className="flex justify-between pt-2 font-display text-xl text-husk"><dt>Total</dt><dd>{formatLKR(o.total)}</dd></div>
           </dl>
@@ -102,7 +95,7 @@ export default async function AdminOrderDetailPage({
             </address>
             {o.notes && <p className="mt-2 text-sm text-husk-soft">“{o.notes}”</p>}
             <p className="mt-3 text-xs uppercase tracking-wide text-husk-soft">
-              {o.paymentMethod} · {o.paymentStatus.toLowerCase()}
+              {paymentMethodLabel(o.paymentMethod)} · {paymentState(o).detail}
             </p>
           </div>
           <div className="rounded-2xl border border-husk/10 bg-rice-50 p-6">

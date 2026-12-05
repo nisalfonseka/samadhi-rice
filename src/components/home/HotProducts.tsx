@@ -1,37 +1,38 @@
 import SectionHeading from "@/components/ui/SectionHeading";
-import Reveal from "@/components/anim/Reveal";
 import ProductCard from "@/components/shop/ProductCard";
-import { getFeaturedProducts } from "@/lib/services/product.service";
+import type { ProductDTO } from "@/lib/services/product.service";
+import { cn } from "@/lib/utils";
 
-export default async function HotProducts() {
-  let products: Awaited<ReturnType<typeof getFeaturedProducts>> = [];
-  try {
-    products = await getFeaturedProducts(4);
-  } catch {
-    /* DB transiently unavailable — section just hides */
-  }
-
+/**
+ * A homepage product grid. Used three times in a row — popular, on offer,
+ * everything else — so the page stays about the rice.
+ */
+export default function ProductGridSection({
+  id,
+  title,
+  intro,
+  link,
+  products,
+  tone = "plain",
+}: {
+  id: string;
+  title: string;
+  intro?: string;
+  link?: { label: string; href: string };
+  products: ProductDTO[];
+  tone?: "plain" | "sand";
+}) {
   if (products.length === 0) return null;
 
   return (
-    <section id="hot" className="bg-paper relative py-24 sm:py-28">
-      <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <SectionHeading
-          kicker=""
-          title="Most popular products"
-          intro="Here are the products that our customers love the most."
-          link={{ label: "Shop all rice", href: "/shop" }}
-        />
-
-        <Reveal
-          stagger={0.12}
-          y={40}
-          className="mt-14 grid grid-cols-2 gap-4 min-[450px]:grid-cols-3 sm:gap-6 xl:grid-cols-4"
-        >
+    <section id={id} className={cn("relative py-14 sm:py-20", tone === "sand" ? "bg-rice-100" : "bg-rice-50")}>
+      <div className="mx-auto max-w-7xl px-4 sm:px-8">
+        <SectionHeading kicker="" title={title} intro={intro} link={link} />
+        <div className="mt-8 grid grid-cols-2 gap-3 min-[450px]:grid-cols-3 sm:mt-10 sm:gap-5 xl:grid-cols-4">
           {products.map((p) => (
             <ProductCard key={p.slug} product={p} />
           ))}
-        </Reveal>
+        </div>
       </div>
     </section>
   );

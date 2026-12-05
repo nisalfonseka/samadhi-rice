@@ -139,7 +139,11 @@ model Order {
   paymentStatus PaymentStatus @default(PENDING)
   subtotal      Int
   deliveryFee   Int           @default(0)
+  // online-payment (card) discount in LKR, already subtracted from total
+  discount      Int           @default(0)
   total         Int
+  // cash already received (advance / part payment). Balance = total - amountPaid
+  amountPaid    Int           @default(0)
   tracking      String?
   items         OrderItem[]
   createdAt     DateTime      @default(now())

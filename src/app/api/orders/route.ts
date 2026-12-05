@@ -13,7 +13,7 @@ const orderSchema = z.object({
   city: z.string().trim().min(2).max(80),
   district: z.string().trim().max(80).optional(),
   notes: z.string().trim().max(500).optional(),
-  paymentMethod: z.literal("COD"),
+  paymentMethod: z.enum(["COD", "PAYHERE"]).default("COD"),
   items: z
     .array(
       z.object({

@@ -114,7 +114,7 @@ export default async function ShopPage({
       </header>
 
       <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-8 sm:pb-24">
-        <Suspense fallback={<div className="h-28 sm:h-32" />}>
+        <Suspense fallback={<div className="h-10" />}>
           <ShopControls categories={categories} total={total} />
         </Suspense>
 
@@ -130,7 +130,7 @@ export default async function ShopPage({
           />
         ) : (
           <>
-            <div className="mt-5 grid grid-cols-2 gap-3 min-[560px]:grid-cols-3 sm:mt-12 sm:gap-6 xl:grid-cols-4">
+            <div className="mt-5 grid grid-cols-2 gap-3 min-[560px]:grid-cols-3 sm:mt-8 sm:gap-6 xl:grid-cols-4">
               {products.map((p) => (
                 <ProductCard key={p.slug} product={p} />
               ))}

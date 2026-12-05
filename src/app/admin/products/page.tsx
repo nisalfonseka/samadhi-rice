@@ -63,11 +63,6 @@ export default async function AdminProductsPage() {
                         Featured
                       </span>
                     )}
-                    {p.badge && (
-                      <span className="rounded-full bg-harvest-500/15 px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wide text-harvest-700">
-                        {p.badge}
-                      </span>
-                    )}
                   </div>
                 </td>
                 <td className="px-5 py-3">

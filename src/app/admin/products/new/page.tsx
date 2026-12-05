@@ -15,7 +15,7 @@ export default async function NewProductPage() {
         <span aria-hidden>/</span>
         <span className="text-husk">New</span>
       </nav>
-      <h1 className="mb-8 font-display text-3xl text-husk">New product</h1>
+      <h1 className="mb-8 text-3xl font-semibold tracking-tight text-husk">New product</h1>
       <ProductForm
         action={createProduct}
         categories={categories.map((c) => ({ id: c.id, name: c.name }))}

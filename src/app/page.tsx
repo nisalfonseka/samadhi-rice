@@ -3,10 +3,12 @@ export const revalidate = 300;
 
 import type { Metadata } from "next";
 import Hero from "@/components/home/Hero";
-import HotProducts from "@/components/home/HotProducts";
-import Offers from "@/components/home/Offers";
-import OriginStory from "@/components/home/OriginStory";
-import TrustStats from "@/components/home/TrustStats";
+import ProductGridSection from "@/components/home/HotProducts";
+import {
+  getFeaturedProducts,
+  getHotDealProducts,
+  getProducts,
+} from "@/lib/services/product.service";
 import Testimonials from "@/components/home/Testimonials";
 import type { HomepageReview } from "@/components/home/Testimonials";
 import BlogPreview from "@/components/home/BlogPreview";
@@ -21,7 +23,7 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const [s, primaryBranch, catalogueFacts, homepageReviews] = await Promise.all([
+  const [s, primaryBranch, catalogueFacts, homepageReviews, popular, onOffer, allProducts] = await Promise.all([
     getSettings(),
     prisma.branch
       .findFirst({ orderBy: { position: "asc" } })
@@ -57,18 +59,16 @@ export default async function Home() {
           })),
       )
       .catch(() => []),
+    getFeaturedProducts(8).catch(() => []),
+    getHotDealProducts(8).catch(() => []),
+    getProducts({}).catch(() => []),
   ]);
 
-  const deliveryAreaCount = s.deliveryZones
-    .split(/\r?\n/)
-    .map((zone) => zone.trim())
-    .filter(Boolean).length;
-  const trustStats = [
-    { value: catalogueFacts.products, label: "Rice products currently listed" },
-    { value: catalogueFacts.categories, label: "Rice categories to browse" },
-    { value: catalogueFacts.branches, label: "Branch locations published" },
-    { value: deliveryAreaCount, label: "Configured delivery areas" },
-  ];
+  // "More rice" only lists what the two sections above didn't already show
+  const shownSlugs = new Set([
+    ...(s.sectionHotProducts ? popular : []),
+    ...onOffer,
+  ].map((p) => p.slug));
 
   const sameAs = [
     s.socialFacebook,
@@ -138,10 +138,29 @@ export default async function Home() {
     <>
       <JsonLd data={jsonLd} />
       <Hero />
-      {s.sectionHotProducts && <HotProducts />}
-      {s.sectionOffers && <Offers />}
-      {s.sectionOriginStory && <OriginStory />}
-      {s.sectionTrustStats && <TrustStats stats={trustStats} />}
+      {s.sectionHotProducts && (
+        <ProductGridSection
+          id="popular"
+          title="Most popular"
+          intro="The rice our customers order most."
+          link={{ label: "Shop all rice", href: "/shop" }}
+          products={popular}
+        />
+      )}
+      <ProductGridSection
+        id="offers"
+        tone="sand"
+        title="On offer"
+        intro="Reduced prices, while stock lasts."
+        products={onOffer}
+      />
+      <ProductGridSection
+        id="all-rice"
+        title={popular.length || onOffer.length ? "More rice" : "Our rice"}
+        intro="Every other variety we stock."
+        link={{ label: "Browse with filters", href: "/shop" }}
+        products={allProducts.filter((p) => !shownSlugs.has(p.slug))}
+      />
       {s.sectionTestimonials && homepageReviews.length > 0 && (
         <Testimonials reviews={homepageReviews} />
       )}

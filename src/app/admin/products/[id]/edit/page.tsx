@@ -27,7 +27,7 @@ export default async function EditProductPage({
         <span aria-hidden>/</span>
         <span className="text-husk">{product.name}</span>
       </nav>
-      <h1 className="mb-8 font-display text-3xl text-husk">Edit product</h1>
+      <h1 className="mb-8 text-3xl font-semibold tracking-tight text-husk">Edit product</h1>
       <ProductForm
         action={action}
         categories={categories.map((c) => ({ id: c.id, name: c.name }))}

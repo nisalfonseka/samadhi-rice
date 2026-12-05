@@ -185,7 +185,7 @@ export default async function ContactPage() {
             We&apos;re here for you
           </p>
           <h1 className="font-display text-[clamp(2.6rem,6vw,5rem)] font-medium leading-[0.97] text-rice-50">
-            Let&apos;s talk<span className="italic text-harvest-300">.</span>
+            Let&apos;s talk<span className="text-harvest-300">.</span>
           </h1>
         </div>
       </section>
@@ -196,7 +196,7 @@ export default async function ContactPage() {
 
           {/* Phone */}
           <a
-            href={`tel:${s.contactPhone}`}
+            href={`tel:${(s.contactPhone || "+94252263805").replace(/\s/g, "")}`}
             className="group flex items-center gap-5 px-0 py-8 transition-colors hover:bg-paddy-800/3 sm:px-8"
           >
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-paddy-800/8 text-paddy-700 transition-colors group-hover:bg-paddy-800 group-hover:text-rice-50">
@@ -205,14 +205,15 @@ export default async function ContactPage() {
             <div>
               <p className="text-[0.68rem] font-semibold uppercase tracking-widest text-husk/40 mb-0.5">Call us</p>
               <p className="font-display text-lg font-medium text-husk group-hover:text-paddy-700 transition-colors">
-                {s.contactPhone || "+94 77 000 0000"}
+                {s.contactPhone || "025 226 3805"}
               </p>
             </div>
           </a>
 
-          {/* WhatsApp */}
+          {/* WhatsApp — only once a number is set in admin settings */}
+          {s.contactWhatsapp && (
           <a
-            href={`https://wa.me/${s.contactWhatsapp || s.contactPhone.replace(/\D/g, "")}`}
+            href={`https://wa.me/${s.contactWhatsapp}`}
             target="_blank"
             rel="noopener noreferrer"
             className="group flex items-center gap-5 px-0 py-8 transition-colors hover:bg-paddy-800/3 sm:px-8"
@@ -227,6 +228,7 @@ export default async function ContactPage() {
               </p>
             </div>
           </a>
+          )}
 
           {/* Email */}
           <a

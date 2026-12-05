@@ -63,7 +63,7 @@ export default function ImageUploader({
               type="button"
               onClick={() => setUrls((u) => u.filter((x) => x !== url))}
               aria-label="Remove image"
-              className="absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full bg-husk text-rice-50"
+              className="absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full bg-paddy-900 text-rice-50"
             >
               ×
             </button>

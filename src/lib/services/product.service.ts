@@ -24,8 +24,6 @@ export type ProductDTO = {
   sinhala: string | null;
   variety: string | null;
   note: string | null;
-  origin: string | null;
-  badge: string | null;
   rating: number;
   reviewsCount: number;
   pricePerKg: number;
@@ -60,8 +58,6 @@ export function toProductDTO(p: ProductWithCategory): ProductDTO {
     sinhala: p.sinhala,
     variety: p.variety,
     note: p.note,
-    origin: p.origin,
-    badge: p.badge,
     rating: Number(approvedRating.toFixed(1)),
     reviewsCount: approvedReviewCount,
     pricePerKg: p.pricePerKg,

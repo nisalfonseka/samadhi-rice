@@ -59,7 +59,7 @@ export default async function OrderConfirmationPage({
               <p className="font-display text-lg text-husk">{order.orderNo}</p>
             </div>
             <span className="rounded-full bg-harvest-500/15 px-3 py-1 text-sm font-medium text-harvest-700">
-              Cash on Delivery · {order.status.toLowerCase()}
+              {order.paymentMethod === "PAYHERE" ? "Card payment" : "Cash on Delivery"} · {order.status.toLowerCase()}
             </span>
           </div>
 
@@ -81,6 +81,9 @@ export default async function OrderConfirmationPage({
 
           <dl className="space-y-1.5 border-t border-husk/10 pt-4 text-sm">
             <div className="flex justify-between text-husk-soft"><dt>Subtotal</dt><dd>{formatLKR(order.subtotal)}</dd></div>
+            {order.discount > 0 && (
+              <div className="flex justify-between text-paddy-700"><dt>Card payment discount (5%)</dt><dd>− {formatLKR(order.discount)}</dd></div>
+            )}
             <div className="flex justify-between text-husk-soft"><dt>Delivery</dt><dd>{order.deliveryFee === 0 ? "Free" : formatLKR(order.deliveryFee)}</dd></div>
             <div className="flex justify-between pt-2 font-display text-xl text-husk"><dt>Total to pay</dt><dd>{formatLKR(order.total)}</dd></div>
           </dl>
@@ -127,6 +130,7 @@ export default async function OrderConfirmationPage({
           >
             Continue shopping
           </Link>
+          {settings.contactWhatsapp && (
           <a
             href={`https://wa.me/${settings.contactWhatsapp}?text=${encodeURIComponent(`Hi, I just placed order ${order.orderNo}`)}`}
             target="_blank"
@@ -135,6 +139,7 @@ export default async function OrderConfirmationPage({
           >
             Question? Message us
           </a>
+          )}
         </div>
       </div>
     </div>

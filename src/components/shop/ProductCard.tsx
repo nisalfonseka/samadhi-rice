@@ -12,14 +12,6 @@ import { priceFor, basePriceFor, formatLKR } from "@/lib/pricing";
 import type { ProductDTO } from "@/lib/services/product.service";
 import { cn, cloudinaryLoader } from "@/lib/utils";
 
-const BADGE_TONE: Record<string, string> = {
-  "Best Seller": "bg-harvest-500 text-paddy-950",
-  "New Harvest": "bg-paddy-700 text-rice-50",
-  Heirloom: "bg-clay-500 text-rice-50",
-  Premium: "bg-husk text-rice-50",
-  "Family Favourite": "bg-mist-400 text-paddy-950",
-};
-
 export default function ProductCard({
   product,
   className,
@@ -66,7 +58,7 @@ export default function ProductCard({
   return (
     <article
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-3xl border border-husk/10 bg-rice-50 shadow-[0_18px_44px_-32px_rgba(34,31,23,0.55)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1.5 hover:border-clay-400/40 hover:shadow-[0_36px_70px_-34px_rgba(34,31,23,0.55)]",
+        "group relative flex flex-col overflow-hidden rounded-3xl border border-husk/10 bg-white transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-husk/20 hover:shadow-[0_18px_40px_-28px_rgba(34,31,23,0.45)]",
         className,
       )}
     >
@@ -77,24 +69,14 @@ export default function ProductCard({
           setIsHovered(false);
           setActiveImageIndex(0);
         }}
-        className="relative block aspect-[5/4] overflow-hidden bg-[radial-gradient(120%_100%_at_50%_0%,var(--color-rice-100),var(--color-rice-200))]"
+        className="relative block aspect-[5/4] overflow-hidden bg-rice-100"
       >
-        {product.badge && (
-          <span
-            className={cn(
-              "absolute left-4 top-4 z-10 hidden rounded-full px-3 py-1 text-[0.68rem] font-semibold uppercase tracking-wider xl:inline-flex",
-              BADGE_TONE[product.badge] ?? "bg-paddy-800 text-rice-50",
-            )}
-          >
-            {product.badge}
-          </span>
-        )}
         {soldOut ? (
-          <span className="absolute right-2 top-2 z-10 rounded-full bg-husk/80 px-2 py-0.5 text-[0.56rem] font-semibold uppercase tracking-wider text-rice-50 sm:right-4 sm:top-4 sm:px-3 sm:py-1 sm:text-[0.68rem]">
+          <span className="absolute right-2 top-2 z-10 rounded-full bg-white px-2 py-0.5 text-[0.6rem] font-semibold text-husk sm:right-4 sm:top-4 sm:px-3 sm:py-1 sm:text-[0.68rem]">
             Sold out
           </span>
         ) : product.discountPercent > 0 ? (
-          <span className="absolute right-2 top-2 z-10 rounded-full bg-clay-500 px-2 py-0.5 text-[0.56rem] font-semibold uppercase tracking-wider text-rice-50 sm:right-4 sm:top-4 sm:px-3 sm:py-1 sm:text-[0.68rem]">
+          <span className="absolute right-2 top-2 z-10 rounded-full bg-paddy-900 px-2 py-0.5 text-[0.6rem] font-semibold text-white sm:right-4 sm:top-4 sm:px-3 sm:py-1 sm:text-[0.68rem]">
             −{product.discountPercent}% off
           </span>
         ) : null}
@@ -109,7 +91,7 @@ export default function ProductCard({
                 fill
                 sizes="(max-width: 559px) 50vw, (max-width: 1279px) 33vw, 25vw"
                 className={cn(
-                  "object-cover transition-all duration-700 ease-in-out group-hover:scale-105",
+                  "object-cover transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.03]",
                   idx === activeImageIndex ? "opacity-100" : "opacity-0 pointer-events-none"
                 )}
                 priority={idx === 0}
@@ -159,8 +141,8 @@ export default function ProductCard({
             )}
           </>
         ) : (
-          <div className="absolute inset-0 flex items-end justify-center p-6 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105">
-            <div className="h-full w-[58%] origin-bottom transition-transform duration-700 group-hover:-rotate-1">
+          <div className="absolute inset-0 flex items-end justify-center p-6 transition-transform duration-500 group-hover:scale-[1.03]">
+            <div className="h-full w-[58%]">
               <RiceBag
                 id={product.slug}
                 light={product.grain.light}
@@ -171,11 +153,6 @@ export default function ProductCard({
               />
             </div>
           </div>
-        )}
-        {product.origin && (
-          <span className="absolute bottom-4 left-4 translate-y-3 text-xs font-medium uppercase tracking-widest text-clay-600 opacity-0 transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100">
-            ◍ {product.origin}
-          </span>
         )}
       </Link>
 
@@ -209,22 +186,26 @@ export default function ProductCard({
       <div className="flex flex-1 flex-col p-3 sm:p-5">
         <div className="flex items-baseline justify-between gap-2">
           <Link href={`/shop/${product.slug}`}>
-            <h3 className="font-display text-base text-husk transition-colors group-hover:text-paddy-800 sm:text-2xl">
+            <h3 className="text-base font-semibold tracking-tight text-husk sm:text-xl">
               {product.name}
             </h3>
           </Link>
           {product.sinhala && (
-            <span className="hidden font-[var(--font-sinhala)] text-base text-clay-500 sm:inline">
+            <span className="hidden font-[var(--font-sinhala)] text-sm text-husk-soft sm:inline">
               {product.sinhala}
             </span>
           )}
         </div>
 
-        <div className="mt-1.5 flex items-center gap-1 text-xs sm:mt-2 sm:gap-1.5 sm:text-sm">
-          <span className="text-harvest-500">★</span>
-          <span className="font-semibold text-husk">{product.rating}</span>
-          <span className="text-husk-soft">({product.reviewsCount})</span>
-        </div>
+        {product.variety ? (
+          <p className="mt-1 truncate text-xs text-husk-soft sm:text-sm">{product.variety}</p>
+        ) : null}
+        {product.reviewsCount > 0 && (
+          <div className="mt-1 flex items-center gap-1 text-xs sm:text-sm">
+            <span className="text-husk">★ {product.rating.toFixed(1)}</span>
+            <span className="text-husk-soft">({product.reviewsCount})</span>
+          </div>
+        )}
 
         {/* weight slider — desktop only; mobile/tablet keeps the default weight */}
         <div className="mt-2 hidden sm:mt-3 xl:block">
@@ -263,8 +244,8 @@ export default function ProductCard({
               soldOut
                 ? "cursor-not-allowed bg-husk/30"
                 : added
-                  ? "bg-paddy-600 hover:scale-105"
-                  : "bg-paddy-800 hover:scale-105 hover:bg-paddy-900",
+                  ? "bg-paddy-700"
+                  : "bg-paddy-900 hover:bg-paddy-950",
             )}
           >
             {added ? (

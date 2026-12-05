@@ -1,16 +1,21 @@
 import Link from "next/link";
 import {
   getAdminOrders,
+  getOrderBoard,
   ORDER_STATUSES,
   type OrderStatusValue,
 } from "@/lib/services/admin.service";
 import { formatLKR } from "@/lib/pricing";
-import OrderStatusSelect from "@/components/admin/OrderStatusSelect";
-import TodayOrdersClient from "@/components/admin/TodayOrdersClient";
+import { colomboDateEnd, colomboDateStart } from "@/lib/time";
+import { STATUS_META, type OrderStatusKey } from "@/lib/order-meta";
+import OrderList from "@/components/admin/orders/OrderList";
+import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 type SP = {
+  view?: string;
+  stage?: string;
   status?: string;
   q?: string;
   payment?: string;
@@ -18,186 +23,210 @@ type SP = {
   to?: string;
 };
 
+const STAGES: OrderStatusKey[] = ["PENDING", "CONFIRMED", "PROCESSING"];
+
 export default async function AdminOrdersPage({
   searchParams,
 }: {
   searchParams: Promise<SP>;
 }) {
   const sp = await searchParams;
-  const status = ORDER_STATUSES.includes(sp.status as OrderStatusValue)
-    ? (sp.status as OrderStatusValue)
-    : undefined;
-  const payment = sp.payment === "COD" || sp.payment === "PAYHERE" ? sp.payment : undefined;
+  const view = sp.view === "today" || sp.view === "all" ? sp.view : "todo";
+  const board = await getOrderBoard();
+  const openCount = board.counts.PENDING + board.counts.CONFIRMED + board.counts.PROCESSING;
+  const todayLive = board.today.filter((o) => o.status !== "CANCELLED");
 
-  // Get today's orders for the top section (unfiltered by searchParams)
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-  const endOfToday = new Date();
-  endOfToday.setHours(23, 59, 59, 999);
-  
-  const todayOrders = await getAdminOrders({
-    from: startOfToday,
-    to: endOfToday,
-  });
-
-  // Get all orders based on filters
-  const filteredOrders = await getAdminOrders({
-    status,
-    payment,
-    q: sp.q?.trim() || undefined,
-    from: sp.from ? new Date(sp.from) : undefined,
-    to: sp.to ? new Date(sp.to + "T23:59:59") : undefined,
-  });
-
-  const filterQs = new URLSearchParams(
-    Object.entries(sp).filter(([, v]) => v) as [string, string][],
-  ).toString();
-  const exportCsvHref = `/api/admin/orders/export${filterQs ? `?${filterQs}` : ""}`;
+  const tabs = [
+    { key: "todo", label: "To process", count: openCount },
+    { key: "today", label: "Today", count: board.today.length },
+    { key: "all", label: "All orders", count: null },
+  ] as const;
 
   return (
     <div>
-      <TodayOrdersClient orders={todayOrders} />
-
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="font-display text-2xl text-husk">All Orders</h2>
-          <p className="mt-1 text-xs text-husk-soft">{filteredOrders.length} shown.</p>
+          <h1 className="text-3xl font-semibold tracking-tight text-husk">Orders</h1>
+          <p className="mt-1 text-sm text-husk-soft">
+            {openCount === 0
+              ? "All caught up — nothing waiting."
+              : `${board.counts.PENDING} new to confirm · ${board.counts.CONFIRMED + board.counts.PROCESSING} to pack and ship`}
+          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={exportCsvHref}
-            className="rounded-full border border-husk/15 px-5 py-2.5 text-sm font-medium text-husk transition-colors hover:border-paddy-600"
-          >
-            Export CSV ↓
-          </a>
-        </div>
+        <p className="text-sm text-husk-soft">
+          Today: <span className="font-medium text-husk">{todayLive.length} orders</span> ·{" "}
+          <span className="font-medium tabular-nums text-husk">{formatLKR(board.todayRevenue)}</span>
+        </p>
       </header>
 
-      {/* filters */}
-      <form method="get" action="/admin/orders" className="mb-6 grid gap-3 rounded-2xl border border-husk/10 bg-rice-50 p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto] lg:items-end">
-        <label className="block">
-          <span className="mb-1 block text-xs font-medium text-husk-soft">Search</span>
-          <input name="q" defaultValue={sp.q ?? ""} placeholder="Order no, name, phone…" className="ctrl !py-2" />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-xs font-medium text-husk-soft">Status</span>
-          <select name="status" defaultValue={status ?? ""} className="ctrl !py-2">
-            <option value="">Any</option>
-            {ORDER_STATUSES.map((s) => (
-              <option key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</option>
-            ))}
-          </select>
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-xs font-medium text-husk-soft">Payment</span>
-          <select name="payment" defaultValue={payment ?? ""} className="ctrl !py-2">
-            <option value="">Any</option>
-            <option value="COD">COD</option>
-            <option value="PAYHERE">PayHere</option>
-          </select>
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-xs font-medium text-husk-soft">From</span>
-          <input type="date" name="from" defaultValue={sp.from ?? ""} className="ctrl !py-2" />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-xs font-medium text-husk-soft">To</span>
-          <input type="date" name="to" defaultValue={sp.to ?? ""} className="ctrl !py-2" />
-        </label>
-        <button className="rounded-full bg-paddy-800 px-5 py-2.5 text-sm font-medium text-rice-50 hover:bg-paddy-900">
-          Filter
-        </button>
-      </form>
+      <nav className="mb-6 flex gap-1 border-b border-husk/10" aria-label="Order views">
+        {tabs.map((t) => (
+          <Link
+            key={t.key}
+            href={t.key === "todo" ? "/admin/orders" : `/admin/orders?view=${t.key}`}
+            className={cn(
+              "-mb-px flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors",
+              view === t.key
+                ? "border-paddy-900 text-husk"
+                : "border-transparent text-husk-soft hover:text-husk",
+            )}
+          >
+            {t.label}
+            {t.count !== null && (
+              <span
+                className={cn(
+                  "rounded-full px-2 py-0.5 text-xs tabular-nums",
+                  view === t.key ? "bg-paddy-900 text-white" : "bg-husk/5 text-husk-soft",
+                )}
+              >
+                {t.count}
+              </span>
+            )}
+          </Link>
+        ))}
+      </nav>
 
-      {filteredOrders.length === 0 ? (
-        <div className="rounded-2xl border border-husk/10 bg-rice-50 px-6 py-16 text-center text-husk-soft">
-          No orders match these filters.
-        </div>
-      ) : (
-        <div className="overflow-x-auto rounded-2xl border border-husk/10 bg-rice-50">
-          <table className="w-full min-w-[820px] text-left text-sm">
-            <thead className="border-b border-husk/10 text-xs uppercase tracking-wider text-husk-soft">
-              <tr>
-                <th className="px-5 py-3 font-medium">Order</th>
-                <th className="px-5 py-3 font-medium">Customer</th>
-                <th className="px-5 py-3 font-medium">Date</th>
-                <th className="px-5 py-3 font-medium">Total</th>
-                <th className="px-5 py-3 font-medium">Pay</th>
-                <th className="px-5 py-3 font-medium">Status</th>
-                <th className="px-5 py-3 text-right font-medium">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-husk/10">
-              {filteredOrders.map((o) => (
-                <tr key={o.id} className="align-top hover:bg-husk/[0.02]">
-                  <td className="px-5 py-4">
-                    <Link href={`/admin/orders/${o.id}`} className="font-medium text-husk hover:text-paddy-800">
-                      {o.orderNo}
-                    </Link>
-                    <p className="mt-0.5 max-w-[16rem] truncate text-xs text-husk-soft">
-                      {o.items.map((it) => `${it.name} ×${it.quantity}`).join(", ")}
-                    </p>
-                  </td>
-                  <td className="px-5 py-4">
-                    <p className="text-husk">{o.customerName}</p>
-                    <p className="text-xs text-husk-soft">{o.phone}</p>
-                  </td>
-                  <td className="px-5 py-4 text-husk-soft">
-                    {new Date(o.createdAt).toLocaleDateString("en-LK", { day: "numeric", month: "short", year: "numeric" })}
-                  </td>
-                  <td className="px-5 py-4 font-semibold text-husk">{formatLKR(o.total)}</td>
-                  <td className="px-5 py-4">
-                    <span className="rounded-full bg-husk/5 px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wide text-husk-soft">
-                      {o.paymentMethod}
-                    </span>
-                  </td>
-                  <td className="px-5 py-4">
-                    <OrderStatusSelect orderId={o.id} status={o.status} />
-                  </td>
-                  <td className="px-5 py-4">
-                    <div className="flex items-center justify-end gap-2">
-                      <Link
-                        href={`/admin/orders/${o.id}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-husk/15 px-3 py-1.5 text-xs font-medium text-husk transition-colors hover:border-paddy-600 hover:text-paddy-800"
-                      >
-                        <EyeIcon /> View
-                      </Link>
-                      <a
-                        href={`/api/admin/orders/${o.id}/invoice`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Print invoice for ${o.orderNo}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-harvest-600/40 bg-harvest-500/10 px-3 py-1.5 text-xs font-medium text-harvest-700 transition-colors hover:border-harvest-600 hover:bg-harvest-500 hover:text-paddy-950"
-                      >
-                        <PdfIcon /> PDF
-                      </a>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {view === "todo" && <TodoView board={board} stage={sp.stage} />}
+      {view === "today" && (
+        <OrderList orders={board.today} empty="No orders have come in today yet." />
       )}
+      {view === "all" && <AllView sp={sp} />}
     </div>
   );
 }
 
-function EyeIcon() {
+function TodoView({
+  board,
+  stage,
+}: {
+  board: Awaited<ReturnType<typeof getOrderBoard>>;
+  stage?: string;
+}) {
+  const active = STAGES.includes(stage as OrderStatusKey) ? (stage as OrderStatusKey) : null;
+  const list = active ? board.open.filter((o) => o.status === active) : board.open;
   return (
-    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
+    <>
+      <div className="mb-4 flex flex-wrap gap-2">
+        <StageLink href="/admin/orders" on={!active} label="Everything open" count={board.open.length} />
+        {STAGES.map((st) => (
+          <StageLink
+            key={st}
+            href={`/admin/orders?stage=${st}`}
+            on={active === st}
+            label={STATUS_META[st].label}
+            count={board.counts[st]}
+            dot={STATUS_META[st].dot}
+          />
+        ))}
+      </div>
+      <p className="mb-3 text-sm text-husk-soft">Oldest first, so nothing waits. Click an order to open it.</p>
+      <OrderList orders={list} empty="Nothing to process. New orders will show up here." />
+    </>
   );
 }
 
-function PdfIcon() {
+function StageLink({
+  href,
+  on,
+  label,
+  count,
+  dot,
+}: {
+  href: string;
+  on: boolean;
+  label: string;
+  count: number;
+  dot?: string;
+}) {
   return (
-    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-      <path d="M14 3v5h5" />
-      <path d="M9 14h6M9 18h4" />
-    </svg>
+    <Link
+      href={href}
+      className={cn(
+        "inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm transition-colors",
+        on ? "border-paddy-900 bg-paddy-900 text-white" : "border-husk/15 bg-white text-husk hover:border-paddy-900",
+      )}
+    >
+      {dot && <span className={cn("h-2 w-2 rounded-full", dot)} aria-hidden />}
+      {label}
+      <span className={cn("tabular-nums", on ? "text-white/70" : "text-husk-soft")}>{count}</span>
+    </Link>
+  );
+}
+
+async function AllView({ sp }: { sp: SP }) {
+  const status = ORDER_STATUSES.includes(sp.status as OrderStatusValue)
+    ? (sp.status as OrderStatusValue)
+    : undefined;
+  const payment = sp.payment === "COD" || sp.payment === "PAYHERE" ? sp.payment : undefined;
+  const orders = await getAdminOrders({
+    status,
+    payment,
+    q: sp.q?.trim() || undefined,
+    from: sp.from ? colomboDateStart(sp.from) : undefined,
+    to: sp.to ? colomboDateEnd(sp.to) : undefined,
+  });
+
+  const qs = new URLSearchParams(
+    Object.entries({ status: sp.status, q: sp.q, payment: sp.payment, from: sp.from, to: sp.to }).filter(
+      ([, v]) => v,
+    ) as [string, string][],
+  ).toString();
+
+  return (
+    <>
+      <form
+        method="get"
+        action="/admin/orders"
+        className="mb-4 grid gap-3 rounded-2xl border border-husk/10 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto] lg:items-end"
+      >
+        <input type="hidden" name="view" value="all" />
+        <Field label="Search">
+          <input name="q" defaultValue={sp.q ?? ""} placeholder="Order no, name, phone…" className="ctrl !py-2" />
+        </Field>
+        <Field label="Status">
+          <select name="status" defaultValue={status ?? ""} className="ctrl !py-2">
+            <option value="">Any</option>
+            {ORDER_STATUSES.map((s) => (
+              <option key={s} value={s}>{STATUS_META[s].label}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Payment">
+          <select name="payment" defaultValue={payment ?? ""} className="ctrl !py-2">
+            <option value="">Any</option>
+            <option value="COD">Cash on delivery</option>
+            <option value="PAYHERE">Card / online</option>
+          </select>
+        </Field>
+        <Field label="From">
+          <input type="date" name="from" defaultValue={sp.from ?? ""} className="ctrl !py-2" />
+        </Field>
+        <Field label="To">
+          <input type="date" name="to" defaultValue={sp.to ?? ""} className="ctrl !py-2" />
+        </Field>
+        <button className="rounded-full bg-paddy-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-paddy-950">
+          Filter
+        </button>
+      </form>
+      <div className="mb-3 flex items-center justify-between gap-3 text-sm text-husk-soft">
+        <span>{orders.length} orders{orders.length === 200 ? " (latest 200)" : ""}</span>
+        <a
+          href={`/api/admin/orders/export${qs ? `?${qs}` : ""}`}
+          className="font-medium text-husk underline-offset-2 hover:underline"
+        >
+          Export CSV
+        </a>
+      </div>
+      <OrderList orders={orders} empty="No orders match these filters." />
+    </>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-xs font-medium text-husk-soft">{label}</span>
+      {children}
+    </label>
   );
 }

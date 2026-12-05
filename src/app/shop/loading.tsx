@@ -8,20 +8,16 @@ export default function Loading() {
       </header>
 
       <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-8 sm:pb-24">
-        {/* search + filter row */}
-        <div className="flex items-center gap-2 sm:max-w-md">
-          <div className="shimmer h-[2.6rem] flex-1 rounded-full sm:h-12" />
-          <div className="shimmer h-[2.6rem] w-[2.6rem] shrink-0 rounded-full sm:hidden" />
-        </div>
-
-        {/* category rail */}
-        <div className="mt-3 flex gap-1.5 overflow-hidden sm:mt-6 sm:gap-2">
-          {[72, 132, 96, 104].map((w) => (
-            <div key={w} className="shimmer h-8 shrink-0 rounded-full sm:h-10" style={{ width: w }} />
+        {/* single filter row */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div className="shimmer h-10 flex-1 rounded-full sm:w-56 sm:flex-none lg:w-64" />
+          <div className="shimmer h-10 w-10 shrink-0 rounded-full sm:hidden" />
+          {[72, 150, 96, 100].map((w) => (
+            <div key={w} className="shimmer hidden h-10 shrink-0 rounded-full sm:block" style={{ width: w }} />
           ))}
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-3 min-[560px]:grid-cols-3 sm:mt-12 sm:gap-6 xl:grid-cols-4">
+        <div className="mt-5 grid grid-cols-2 gap-3 min-[560px]:grid-cols-3 sm:mt-8 sm:gap-6 xl:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (
             <div
               key={i}

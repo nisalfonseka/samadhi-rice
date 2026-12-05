@@ -28,6 +28,8 @@ type OrderLite = {
   total: number;
   subtotal: number;
   deliveryFee: number;
+  discount?: number;
+  paymentMethod?: string;
   status: string;
   items: OrderItemLite[];
 };
@@ -90,6 +92,7 @@ function itemsTable(o: OrderLite) {
     .join("");
   return `<table style="width:100%;border-collapse:collapse;font-family:Arial,sans-serif;font-size:14px;margin:14px 0">
     ${rows}
+    ${o.discount ? `<tr><td style="padding-top:10px;color:#8a8674">Card payment discount (5%)</td><td style="padding-top:10px;text-align:right">- ${formatLKR(o.discount)}</td></tr>` : ""}
     <tr><td style="padding-top:10px;color:#8a8674">Delivery</td><td style="padding-top:10px;text-align:right">${o.deliveryFee === 0 ? "Free" : formatLKR(o.deliveryFee)}</td></tr>
     <tr><td style="padding-top:6px;font-weight:700;font-size:16px">Total</td><td style="padding-top:6px;text-align:right;font-weight:700;font-size:16px">${formatLKR(o.total)}</td></tr>
   </table>`;
@@ -98,7 +101,7 @@ function itemsTable(o: OrderLite) {
 export async function sendOrderConfirmation(o: OrderLite) {
   const html = shell(
     `Thank you, ${o.customerName.split(" ")[0]}!`,
-    `<p style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6">We've received order <b>${o.orderNo}</b> and the mill has been notified. You'll pay <b>${formatLKR(o.total)}</b> in cash on delivery.</p>${itemsTable(o)}<p style="font-family:Arial,sans-serif;font-size:13px;color:#8a8674">We'll be in touch shortly to confirm delivery.</p>`,
+    `<p style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6">We've received order <b>${o.orderNo}</b> and the mill has been notified. ${o.paymentMethod === "PAYHERE" ? `Your total is <b>${formatLKR(o.total)}</b> by card (5% online discount applied).` : `You'll pay <b>${formatLKR(o.total)}</b> in cash on delivery.`}</p>${itemsTable(o)}<p style="font-family:Arial,sans-serif;font-size:13px;color:#8a8674">We'll be in touch shortly to confirm delivery.</p>`,
   );
   await send(o.email, `Your SamadhiRice order ${o.orderNo} is confirmed`, html);
 }

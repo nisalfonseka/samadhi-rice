@@ -131,7 +131,7 @@ export default async function BranchesPage() {
           </p>
           <h1 className="font-display text-[clamp(2.4rem,6vw,4.8rem)] font-medium leading-[0.98] text-rice-50">
             Find us near<br />
-            <span className="italic text-harvest-300">your kitchen.</span>
+            <span className="text-harvest-300">your kitchen.</span>
           </h1>
           {s.contactPhone && (
             <a

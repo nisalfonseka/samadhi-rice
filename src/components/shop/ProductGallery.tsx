@@ -8,26 +8,14 @@ import { cn, cloudinaryLoader } from "@/lib/utils";
 interface ProductGalleryProps {
   images: string[];
   name: string;
-  badge: string | null;
-  origin: string | null;
   grain: { light: string; mid: string; dark: string };
   sinhala: string | null;
   slug: string;
 }
 
-const BADGE_TONE: Record<string, string> = {
-  "Best Seller": "bg-harvest-500 text-paddy-950",
-  "New Harvest": "bg-paddy-700 text-rice-50",
-  Heirloom: "bg-clay-500 text-rice-50",
-  Premium: "bg-husk text-rice-50",
-  "Family Favourite": "bg-mist-400 text-paddy-950",
-};
-
 export default function ProductGallery({
   images,
   name,
-  badge,
-  origin,
   grain,
   sinhala,
   slug,
@@ -41,18 +29,7 @@ export default function ProductGallery({
   return (
     <div className="flex w-full flex-col gap-3 sm:gap-5">
       {/* Main Image Viewport */}
-      <div className="relative flex h-[16rem] w-full items-center justify-center overflow-hidden rounded-[1.5rem] border border-husk/10 bg-[radial-gradient(120%_100%_at_50%_0%,var(--color-rice-100),var(--color-rice-200))] transition-all duration-300 sm:h-[28rem] sm:rounded-[2rem] md:h-[30rem]">
-        {badge && (
-          <span
-            className={cn(
-              "absolute left-3 top-3 z-20 rounded-full px-2.5 py-0.5 text-[0.6rem] font-semibold uppercase tracking-wider shadow-sm sm:left-6 sm:top-6 sm:px-3 sm:py-1 sm:text-[0.68rem]",
-              BADGE_TONE[badge] ?? "bg-harvest-500 text-paddy-950",
-            )}
-          >
-            {badge}
-          </span>
-        )}
-
+      <div className="relative flex h-[16rem] w-full items-center justify-center overflow-hidden rounded-[1.5rem] border border-husk/10 bg-rice-100 transition-all duration-300 sm:h-[28rem] sm:rounded-[2rem] md:h-[30rem]">
         {/* Wishlist Heart Overlay */}
         <button
           type="button"
@@ -116,11 +93,6 @@ export default function ProductGallery({
           </div>
         )}
 
-        {origin && (
-          <span className="absolute bottom-3 left-3 z-20 text-[0.6rem] font-medium uppercase tracking-widest text-clay-600 drop-shadow-sm sm:bottom-6 sm:left-6 sm:text-xs">
-            ◍ {origin}
-          </span>
-        )}
       </div>
 
       {/* Gallery Thumbnails — a swipeable rail on mobile */}

@@ -20,8 +20,8 @@ export default function Logo({
         className="h-10 w-10 shrink-0 object-contain"
         priority
       />
-      <span className={cn("font-display text-[1.4rem] font-semibold leading-none tracking-tight", textClassName)}>
-        Samadhi<span className="text-harvest-500">Rice</span>
+      <span className={cn("font-serif text-[1.4rem] font-normal leading-none tracking-[-0.01em]", textClassName)}>
+        Samadhi<span className="text-harvest-600">Rice</span>
         {showTld && (
           <span className="text-[0.55em] font-normal opacity-60">
             .lk

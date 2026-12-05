@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { priceFor } from "@/lib/pricing";
+import { priceFor, onlinePaymentDiscount } from "@/lib/pricing";
 import { getSettings, deliveryFeeFrom } from "@/lib/services/settings.service";
 import { after } from "next/server";
 import { sendOrderConfirmation } from "@/lib/services/email.service";
@@ -17,7 +17,7 @@ export type CreateOrderInput = {
   city: string;
   district?: string;
   notes?: string;
-  paymentMethod: "COD";
+  paymentMethod: "COD" | "PAYHERE";
   items: { slug: string; weight: number; qty: number }[];
   /** set when the order is placed by a logged-in customer */
   userId?: string;
@@ -77,8 +77,16 @@ export async function createOrder(input: CreateOrderInput) {
   if (items.length === 0) throw new OrderError("Your cart is empty");
 
   const settings = await getSettings();
+  const isOnline = input.paymentMethod === "PAYHERE";
+  if (isOnline && !settings.payhereEnabled)
+    throw new OrderError("Card payments are not available right now");
+  if (!isOnline && !settings.codEnabled)
+    throw new OrderError("Cash on delivery is not available right now");
+
   const deliveryFee = deliveryFeeFrom(settings, subtotal);
-  const total = subtotal + deliveryFee;
+  // the one standing offer: 5% off the rice when paying online by card
+  const discount = isOnline ? onlinePaymentDiscount(subtotal) : 0;
+  const total = subtotal - discount + deliveryFee;
 
   // ensure a unique order number
   let orderNo = generateOrderNo();
@@ -99,11 +107,12 @@ export async function createOrder(input: CreateOrderInput) {
       city: input.city,
       district: input.district || null,
       notes: input.notes || null,
-      paymentMethod: "COD",
+      paymentMethod: input.paymentMethod,
       paymentStatus: "PENDING",
       status: "PENDING",
       subtotal,
       deliveryFee,
+      discount,
       total,
       items: { create: items },
     },
@@ -117,6 +126,8 @@ export async function createOrder(input: CreateOrderInput) {
     total: order.total,
     subtotal: order.subtotal,
     deliveryFee: order.deliveryFee,
+    discount: order.discount,
+    paymentMethod: order.paymentMethod,
     status: order.status,
     items: order.items,
   });

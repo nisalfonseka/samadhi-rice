@@ -194,7 +194,6 @@ async function catalogueText(): Promise<string> {
       const bits = [
         `• ${p.name}${p.variety ? ` (${p.variety})` : ""}${p.sinhala ? ` [${p.sinhala}]` : ""}`,
         `  Price: Rs.${p.pricePerKg}/kg${p.discountPercent > 0 ? ` (−${p.discountPercent}% off)` : ""}`,
-        p.origin ? `  Origin: ${p.origin}` : "",
         p.note ? `  Note: ${p.note}` : "",
         p.description ? `  About: ${p.description.slice(0, 280)}` : "",
         p.cookingTips ? `  Cooking: ${p.cookingTips.slice(0, 200)}` : "",

@@ -103,6 +103,39 @@ export async function bulkConfirmOrders(orderIds: string[]) {
   revalidatePath("/admin");
 }
 
+/**
+ * Records money received for an order. `amountPaid` = cash/transfer already
+ * received; the parcel receipt tells the courier to collect the rest.
+ */
+export async function recordOrderPayment(orderId: string, amountPaid: number) {
+  const session = await assertAdmin();
+  const order = await prisma.order.findUnique({ where: { id: orderId }, select: { total: true, orderNo: true } });
+  if (!order) throw new Error("Order not found");
+  const paid = Math.max(0, Math.min(order.total, Math.round(Number(amountPaid) || 0)));
+  const fully = paid >= order.total;
+  await prisma.order.update({
+    where: { id: orderId },
+    data: { amountPaid: paid, paymentStatus: fully ? "PAID" : "PENDING" },
+  });
+  await logActivity(
+    session.user,
+    fully ? `Order ${order.orderNo} marked paid` : `Order ${order.orderNo} payment recorded (Rs. ${paid})`,
+    { entity: order.orderNo },
+  );
+  revalidatePath("/admin/orders");
+  revalidatePath(`/admin/orders/${orderId}`);
+  revalidatePath("/admin");
+}
+
+export async function setOrderTracking(orderId: string, tracking: string) {
+  const session = await assertAdmin();
+  const value = tracking.trim().slice(0, 80) || null;
+  const order = await prisma.order.update({ where: { id: orderId }, data: { tracking: value } });
+  await logActivity(session.user, `Order ${order.orderNo} tracking updated`, { entity: order.orderNo });
+  revalidatePath("/admin/orders");
+  revalidatePath(`/admin/orders/${orderId}`);
+}
+
 /* ----------------------------------------------------------- products --- */
 
 const productSchema = z.object({
@@ -110,18 +143,16 @@ const productSchema = z.object({
   slug: z
     .string()
     .trim()
-    .min(2)
-    .regex(/^[a-z0-9-]+$/, "Slug: lowercase letters, numbers and hyphens only"),
+    .min(2, "Web address is required (open More options)")
+    .regex(/^[a-z0-9-]+$/, "Web address: use English letters, numbers and hyphens (open More options)"),
   categoryId: z.string().optional().or(z.literal("")),
   variety: z.string().trim().max(120).optional(),
   sinhala: z.string().trim().max(60).optional(),
   note: z.string().trim().max(300).optional(),
   description: z.string().trim().max(4000).optional(),
   cookingTips: z.string().trim().max(1000).optional(),
-  origin: z.string().trim().max(120).optional(),
   pricePerKg: z.coerce.number().int().min(0).max(1_000_000),
   stockKg: z.coerce.number().int().min(0).max(1_000_000),
-  badge: z.string().trim().max(40).optional().or(z.literal("")),
   featured: z.coerce.boolean(),
   hotDeal: z.coerce.boolean(),
   discountPercent: z.coerce.number().int().min(0).max(90).default(0),
@@ -141,8 +172,10 @@ function parseProduct(formData: FormData) {
   } catch {
     /* ignore */
   }
+  const slug = String(raw.slug ?? "").trim() || slugify(String(raw.name ?? ""));
   return productSchema.safeParse({
     ...raw,
+    slug,
     featured: formData.get("featured") === "on" || formData.get("featured") === "true",
     hotDeal: formData.get("hotDeal") === "on" || formData.get("hotDeal") === "true",
     images,
@@ -159,10 +192,8 @@ function productData(data: z.infer<typeof productSchema>) {
     note: data.note || null,
     description: data.description || null,
     cookingTips: data.cookingTips || null,
-    origin: data.origin || null,
     pricePerKg: data.pricePerKg,
     stockKg: data.stockKg,
-    badge: data.badge || null,
     featured: data.featured,
     hotDeal: data.hotDeal,
     discountPercent: data.discountPercent,
@@ -532,7 +563,6 @@ export async function deleteBranch(id: string) {
   revalidatePath("/");
 }
 
-/* Offer mutations live in app/admin/offers/actions.ts */
 
 /* ------------------------------------------------------------------ sms -- */
 

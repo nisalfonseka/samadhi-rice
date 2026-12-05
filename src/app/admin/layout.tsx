@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireAdminPage } from "@/lib/admin-guard";
 import AdminSidebar from "@/components/admin/AdminSidebar";
+import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -15,14 +16,18 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   const session = await requireAdminPage();
+  const openOrders = await prisma.order
+    .count({ where: { status: { in: ["PENDING", "CONFIRMED", "PROCESSING"] } } })
+    .catch(() => 0);
 
   return (
-    <div className="min-h-screen bg-rice-100">
-      <AdminSidebar user={session.user.name ?? session.user.email ?? "Admin"} />
-      <div className="pt-16 lg:pl-64 lg:pt-0">
-        <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
-          {children}
-        </div>
+    <div className="min-h-screen bg-[#f5f4f0]">
+      <AdminSidebar
+        user={session.user.name ?? session.user.email ?? "Admin"}
+        openOrders={openOrders}
+      />
+      <div className="pt-[7.25rem] lg:pl-60 lg:pt-0">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-10">{children}</div>
       </div>
     </div>
   );

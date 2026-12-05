@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, DM_Sans, Noto_Serif_Sinhala } from "next/font/google";
+import { Geist, Geist_Mono, Noto_Sans_Sinhala } from "next/font/google";
+import { GeistSerif } from "geist/font/serif";
 import "./globals.css";
 import SmoothScroll from "@/components/layout/SmoothScroll";
 import Header from "@/components/layout/Header";
@@ -23,19 +24,21 @@ import {
   SITE_URL,
 } from "@/lib/seo";
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
+const geist = Geist({
+  variable: "--font-geist",
   subsets: ["latin"],
   display: "swap",
 });
 
-const dmSans = DM_Sans({
-  variable: "--font-dm-sans",
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
   subsets: ["latin"],
   display: "swap",
+  preload: false,
 });
 
-const notoSinhala = Noto_Serif_Sinhala({
+// Geist has no Sinhala glyphs — this sans fallback matches it closely.
+const notoSinhala = Noto_Sans_Sinhala({
   variable: "--font-noto-sinhala",
   subsets: ["sinhala"],
   weight: ["400", "600"],
@@ -122,10 +125,10 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${fraunces.variable} ${dmSans.variable} ${notoSinhala.variable} antialiased`}
+      className={`${geist.variable} ${geistMono.variable} ${GeistSerif.variable} ${notoSinhala.variable} antialiased`}
     >
       <body className="relative min-h-screen">
-        <NextTopLoader color="#c79a3b" showSpinner={false} height={3} />
+        <NextTopLoader color="#1d2916" showSpinner={false} height={2} />
         <SmoothScroll>
           <ChromeGate>
             <Header hotline={settings.contactPhone} />

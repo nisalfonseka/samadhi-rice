@@ -389,11 +389,11 @@ export default function Hero() {
       <div className="relative z-20 mx-auto w-full max-w-7xl px-5 pb-24 pt-32 sm:pb-28 sm:pt-35 sm:px-8">
         <div className="max-w-2xl">
           <h1
-            className="font-display text-[clamp(2rem,6vw,4.6rem)] font-medium leading-[0.98] text-rice-50"
+            className="font-serif text-[clamp(2.2rem,6.4vw,5rem)] font-normal leading-[1] tracking-[-0.015em] text-rice-50"
           >
             From the paddy field
             <br />
-            to your <span className="italic text-harvest-300">plate.</span>
+            to your <span className="text-harvest-300">plate.</span>
           </h1>
 
           <p

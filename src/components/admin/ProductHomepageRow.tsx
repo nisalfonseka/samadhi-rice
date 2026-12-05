@@ -48,13 +48,13 @@ export default function ProductHomepageRow({ product }: { product: Product }) {
 
       <Toggle
         active={product.featured}
-        label="Featured"
+        label="Most popular"
         onClick={() => runRefresh(() => toggleFeatured(product.id))}
         disabled={pending}
       />
       <Toggle
         active={product.hotDeal}
-        label="Hot Deal"
+        label="On offer"
         onClick={() => runRefresh(() => toggleHotDeal(product.id))}
         disabled={pending}
       />

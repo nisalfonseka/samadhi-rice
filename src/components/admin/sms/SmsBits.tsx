@@ -90,7 +90,7 @@ export function SmsPhonePreview({
   return (
     <div
       className={cn(
-        "relative mx-auto w-full max-w-[15.5rem] rounded-[2.1rem] bg-husk p-[7px] shadow-[0_24px_48px_-24px_rgba(34,31,23,.55)]",
+        "relative mx-auto w-full max-w-[15.5rem] rounded-[2.1rem] bg-paddy-900 p-[7px] shadow-[0_24px_48px_-24px_rgba(34,31,23,.55)]",
         className,
       )}
       aria-label="Message preview"
@@ -99,7 +99,7 @@ export function SmsPhonePreview({
         {/* status bar + dynamic island */}
         <div className="flex items-center justify-between px-5 pt-2.5 text-[0.6rem] font-semibold text-husk">
           <span>9:41</span>
-          <span className="h-[1.1rem] w-16 rounded-full bg-husk" aria-hidden />
+          <span className="h-[1.1rem] w-16 rounded-full bg-paddy-900" aria-hidden />
           <span className="tracking-tight">▮▮▮</span>
         </div>
         {/* thread header */}

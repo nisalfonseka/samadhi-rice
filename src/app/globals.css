@@ -58,9 +58,14 @@
   --color-foreground: var(--color-husk);
 
   /* Typography */
-  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
-  --font-body: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-sinhala: var(--font-noto-sinhala), serif;
+  /* Geist everywhere. Sinhala falls through to Noto Sans Sinhala. */
+  --font-display: var(--font-geist), var(--font-noto-sinhala), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-geist), var(--font-noto-sinhala), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist), var(--font-noto-sinhala), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  /* Geist Serif — display only (logo + hero headline). Single 400 weight. */
+  --font-serif: var(--font-geist-serif), var(--font-noto-sinhala), Georgia, serif;
+  --font-sinhala: var(--font-noto-sinhala), var(--font-geist), sans-serif;
 
   /* Easing */
   --ease-grain: cubic-bezier(0.16, 1, 0.3, 1);
@@ -77,7 +82,7 @@
 }
 
 html {
-  /* Lenis drives smooth scroll; disable native to avoid double-easing */
+  /* native scrolling — no smooth-scroll library, no easing on the wheel */
   scroll-behavior: auto;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -99,23 +104,10 @@ html {
 }
 
 body {
-  background-color: var(--color-rice-100);
+  background-color: var(--color-rice-50);
   color: var(--color-husk);
   font-family: var(--font-body);
-  font-feature-settings: "ss01", "cv05";
   overflow-x: hidden;
-}
-
-/* Subtle paper grain over the whole page */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  pointer-events: none;
-  opacity: 0.35;
-  mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
 }
 
 ::selection {
@@ -123,24 +115,13 @@ body::before {
   color: var(--color-paddy-900);
 }
 
-h1, h2, h3, h4 {
+/* .font-serif headings (hero) opt out so the serif utility can apply */
+:is(h1, h2, h3, h4):not(.font-serif) {
   font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: -0.015em;
-  line-height: 1.04;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
   text-wrap: balance;
-}
-
-/* Lenis smooth-scroll wiring */
-html.lenis,
-html.lenis body {
-  height: auto;
-}
-.lenis.lenis-smooth {
-  scroll-behavior: auto !important;
-}
-.lenis.lenis-stopped {
-  overflow: hidden;
 }
 
 /* Thin custom scrollbar in field tones */
@@ -148,12 +129,12 @@ html.lenis body {
   width: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--color-rice-200);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--color-paddy-600);
+  background: color-mix(in oklab, var(--color-husk) 22%, transparent);
   border-radius: 999px;
-  border: 2px solid var(--color-rice-200);
+  border: 2px solid var(--color-rice-50);
 }
 
 /* ---------------------------------------------------------- utilities ---- */
@@ -162,10 +143,9 @@ html.lenis body {
   /* Headline eyebrow / kicker */
   .kicker {
     font-family: var(--font-body);
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.28em;
-    text-transform: uppercase;
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0;
   }
 
   /* Reveal-on-scroll initial state (GSAP animates these in) */
@@ -181,8 +161,7 @@ html.lenis body {
       radial-gradient(120% 90% at 50% 0%, color-mix(in oklab, var(--color-paddy-700) 88%, black) 0%, var(--color-paddy-900) 60%, var(--color-paddy-950) 100%);
   }
   .bg-paper {
-    background:
-      radial-gradient(140% 120% at 0% 0%, var(--color-rice-50) 0%, var(--color-rice-100) 45%, var(--color-rice-200) 100%);
+    background: var(--color-rice-50);
   }
 
   .text-gold-sheen {
@@ -222,9 +201,9 @@ html.lenis body {
   /* form control — 16px on phones so iOS Safari doesn't zoom the page on focus */
   .ctrl {
     width: 100%;
-    border-radius: 0.9rem;
+    border-radius: 0.75rem;
     border: 1px solid color-mix(in oklab, var(--color-husk) 15%, transparent);
-    background: var(--color-rice-50);
+    background: #fff;
     padding: 0.65rem 0.9rem;
     font-size: 1rem;
     color: var(--color-husk);
@@ -241,8 +220,8 @@ html.lenis body {
     color: color-mix(in oklab, var(--color-husk) 40%, transparent);
   }
   .ctrl:focus {
-    border-color: var(--color-paddy-600);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-paddy-600) 14%, transparent);
+    border-color: var(--color-husk);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-husk) 10%, transparent);
   }
 }
 

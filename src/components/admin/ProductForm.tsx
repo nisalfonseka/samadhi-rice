@@ -15,10 +15,8 @@ type Initial = {
   note?: string | null;
   description?: string | null;
   cookingTips?: string | null;
-  origin?: string | null;
   pricePerKg?: number;
   stockKg?: number;
-  badge?: string | null;
   featured?: boolean;
   grainLight?: string | null;
   grainMid?: string | null;
@@ -28,8 +26,6 @@ type Initial = {
   discountPercent?: number;
 };
 
-const BADGES = ["", "Best Seller", "New Harvest", "Heirloom", "Premium", "Family Favourite"];
-
 function slugify(s: string) {
   return s
     .toLowerCase()
@@ -38,6 +34,11 @@ function slugify(s: string) {
     .replace(/^-+|-+$/g, "");
 }
 
+/**
+ * Add / edit a product. Ordered the way an owner thinks about it:
+ * what is it → what does it cost → what does it look like → where it shows.
+ * Rarely-touched fields live under "More options".
+ */
 export default function ProductForm({
   action,
   categories,
@@ -55,143 +56,157 @@ export default function ProductForm({
   const [slugEdited, setSlugEdited] = useState(Boolean(initial?.slug));
 
   return (
-    <form action={formAction} className="max-w-3xl space-y-8">
-      {state?.error && (
-        <p className="rounded-xl bg-clay-500/10 px-4 py-3 text-sm text-clay-700">
-          {state.error}
-        </p>
-      )}
+    <form action={formAction} className="grid max-w-5xl gap-5 lg:grid-cols-[1fr_20rem]">
+      <div className="space-y-5">
+        {state?.error && (
+          <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            {state.error}
+          </p>
+        )}
 
-      {/* basics */}
-      <section className="grid gap-4 sm:grid-cols-2">
-        <Field label="Name" className="sm:col-span-2">
-          <input
-            name="name"
-            required
-            className="ctrl"
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              if (!slugEdited) setSlug(slugify(e.target.value));
-            }}
-          />
-        </Field>
-        <Field label="Slug" hint="URL: /shop/your-slug">
-          <input
-            name="slug"
-            required
-            className="ctrl"
-            value={slug}
-            onChange={(e) => {
-              setSlug(e.target.value);
-              setSlugEdited(true);
-            }}
-          />
-        </Field>
-        <Field label="Category">
-          <select name="categoryId" defaultValue={initial?.categoryId ?? ""} className="ctrl">
-            <option value="">— None —</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Variety" hint="e.g. Aromatic heirloom · white">
-          <input name="variety" className="ctrl" defaultValue={initial?.variety ?? ""} />
-        </Field>
-        <Field label="Sinhala name">
-          <input name="sinhala" className="ctrl" defaultValue={initial?.sinhala ?? ""} />
-        </Field>
-        <Field label="Short note" hint="One line shown on cards" className="sm:col-span-2">
-          <input name="note" className="ctrl" defaultValue={initial?.note ?? ""} />
-        </Field>
-        <Field label="Description" className="sm:col-span-2">
-          <textarea name="description" className="ctrl min-h-28 resize-y" defaultValue={initial?.description ?? ""} />
-        </Field>
-        <Field label="Cooking tips" className="sm:col-span-2">
-          <textarea name="cookingTips" className="ctrl min-h-20 resize-y" defaultValue={initial?.cookingTips ?? ""} />
-        </Field>
-        <Field label="Origin">
-          <input name="origin" className="ctrl" defaultValue={initial?.origin ?? ""} />
-        </Field>
-        <Field label="Badge">
-          <select name="badge" defaultValue={initial?.badge ?? ""} className="ctrl">
-            {BADGES.map((b) => (
-              <option key={b} value={b}>{b || "— None —"}</option>
-            ))}
-          </select>
-        </Field>
-      </section>
+        <Panel title="Product">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Name" className="sm:col-span-2">
+              <input
+                name="name"
+                required
+                className="ctrl"
+                placeholder="e.g. Suwandel Rice"
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (!slugEdited) setSlug(slugify(e.target.value));
+                }}
+              />
+            </Field>
+            <Field label="Category">
+              <select name="categoryId" defaultValue={initial?.categoryId ?? ""} className="ctrl">
+                <option value="">Choose a category</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Variety" hint="e.g. Red raw rice · wholegrain">
+              <input name="variety" className="ctrl" defaultValue={initial?.variety ?? ""} />
+            </Field>
+            <Field label="Short description" hint="One line shown on product cards" className="sm:col-span-2">
+              <input name="note" className="ctrl" defaultValue={initial?.note ?? ""} />
+            </Field>
+            <Field label="Full description" className="sm:col-span-2">
+              <textarea name="description" className="ctrl min-h-28 resize-y" defaultValue={initial?.description ?? ""} />
+            </Field>
+          </div>
+        </Panel>
 
-      {/* pricing + stock */}
-      <section className="grid gap-4 sm:grid-cols-3">
-        <Field label="Price per kg (LKR)">
-          <input name="pricePerKg" type="number" min={0} required className="ctrl" defaultValue={initial?.pricePerKg ?? 0} />
-        </Field>
-        <Field label="Stock (kg)">
-          <input name="stockKg" type="number" min={0} required className="ctrl" defaultValue={initial?.stockKg ?? 0} />
-        </Field>
-        <Field label="Discount %" hint="0–90, applied across all weights">
-          <input
-            name="discountPercent"
-            type="number"
-            min={0}
-            max={90}
-            className="ctrl"
-            defaultValue={initial?.discountPercent ?? 0}
-          />
-        </Field>
-      </section>
+        <Panel title="Price & stock">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="Price per kg (Rs.)">
+              <input name="pricePerKg" type="number" min={0} required className="ctrl" defaultValue={initial?.pricePerKg ?? ""} />
+            </Field>
+            <Field label="Stock (kg)">
+              <input name="stockKg" type="number" min={0} required className="ctrl" defaultValue={initial?.stockKg ?? ""} />
+            </Field>
+            <Field label="Sale discount %" hint="0 for none">
+              <input name="discountPercent" type="number" min={0} max={90} className="ctrl" defaultValue={initial?.discountPercent ?? 0} />
+            </Field>
+          </div>
+        </Panel>
 
-      {/* appearance */}
-      <section>
-        <p className="mb-3 text-sm font-medium text-husk">Pack grain colours</p>
-        <div className="flex flex-wrap gap-5">
-          {([
-            ["grainLight", "Light", initial?.grainLight ?? "#f3ead4"],
-            ["grainMid", "Mid", initial?.grainMid ?? "#e3d2a6"],
-            ["grainDark", "Dark", initial?.grainDark ?? "#c7ad70"],
-          ] as const).map(([n, label, val]) => (
-            <label key={n} className="flex items-center gap-2 text-sm text-husk-soft">
-              <input type="color" name={n} defaultValue={val} className="h-9 w-12 cursor-pointer rounded border border-husk/15 bg-transparent" />
-              {label}
+        <Panel title="Photos">
+          <ImageUploader name="images" initial={initial?.images} />
+        </Panel>
+
+        <details className="group rounded-2xl border border-husk/10 bg-white">
+          <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 text-sm font-medium text-husk">
+            More options
+            <span className="text-husk-soft transition-transform group-open:rotate-45" aria-hidden>+</span>
+          </summary>
+          <div className="grid gap-4 border-t border-husk/10 px-5 py-5 sm:grid-cols-2">
+            <Field label="Sinhala name">
+              <input name="sinhala" className="ctrl" defaultValue={initial?.sinhala ?? ""} />
+            </Field>
+            <Field label="Web address" hint={`samadhirice.lk/shop/${slug || "…"}`}>
+              <input
+                name="slug"
+                className="ctrl"
+                value={slug}
+                onChange={(e) => {
+                  setSlug(slugify(e.target.value));
+                  setSlugEdited(true);
+                }}
+              />
+            </Field>
+            <Field label="Cooking tips" className="sm:col-span-2">
+              <textarea name="cookingTips" className="ctrl min-h-20 resize-y" defaultValue={initial?.cookingTips ?? ""} />
+            </Field>
+            <div className="sm:col-span-2">
+              <p className="mb-2 text-sm font-medium text-husk">Pack colours</p>
+              <p className="mb-3 text-xs text-husk-soft">Used for the drawn rice bag when there is no photo.</p>
+              <div className="flex flex-wrap gap-5">
+                {([
+                  ["grainLight", "Light", initial?.grainLight ?? "#f3ead4"],
+                  ["grainMid", "Mid", initial?.grainMid ?? "#e3d2a6"],
+                  ["grainDark", "Dark", initial?.grainDark ?? "#c7ad70"],
+                ] as const).map(([n, label, val]) => (
+                  <label key={n} className="flex items-center gap-2 text-sm text-husk-soft">
+                    <input type="color" name={n} defaultValue={val} className="h-9 w-12 cursor-pointer rounded border border-husk/15 bg-transparent" />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      {/* side: visibility + save */}
+      <div className="space-y-5 lg:sticky lg:top-6 lg:self-start">
+        <Panel title="Show on homepage">
+          <div className="space-y-3">
+            <label className="flex items-start gap-3 text-sm text-husk">
+              <input type="checkbox" name="featured" defaultChecked={initial?.featured ?? false} className="mt-0.5 h-4 w-4 accent-paddy-800" />
+              <span>
+                Most popular
+                <span className="block text-xs text-husk-soft">Shown in the &ldquo;Most popular&rdquo; section</span>
+              </span>
             </label>
-          ))}
-        </div>
-        <div className="mt-5 flex flex-wrap items-center gap-5">
-          <label className="flex items-center gap-2.5 text-sm text-husk">
-            <input type="checkbox" name="featured" defaultChecked={initial?.featured ?? false} className="h-4 w-4 accent-paddy-800" />
-            Feature on homepage (Hot products)
-          </label>
-          <label className="flex items-center gap-2.5 text-sm text-husk">
-            <input type="checkbox" name="hotDeal" defaultChecked={initial?.hotDeal ?? false} className="h-4 w-4 accent-paddy-800" />
-            Show in Hot Deals carousel
-          </label>
-        </div>
-      </section>
+            <label className="flex items-start gap-3 text-sm text-husk">
+              <input type="checkbox" name="hotDeal" defaultChecked={initial?.hotDeal ?? false} className="mt-0.5 h-4 w-4 accent-paddy-800" />
+              <span>
+                On offer
+                <span className="block text-xs text-husk-soft">Shown in the &ldquo;On offer&rdquo; section (products with a sale discount appear there automatically)</span>
+              </span>
+            </label>
+          </div>
+        </Panel>
 
-      {/* photos */}
-      <section>
-        <p className="mb-3 text-sm font-medium text-husk">Product photos</p>
-        <ImageUploader name="images" initial={initial?.images} />
-      </section>
-
-      <div className="flex items-center gap-3 border-t border-husk/10 pt-6">
-        <button
-          type="submit"
-          disabled={pending}
-          className={cn(
-            "rounded-full px-7 py-3 font-medium text-rice-50 transition-colors",
-            pending ? "bg-paddy-600" : "bg-paddy-800 hover:bg-paddy-900",
-          )}
-        >
-          {pending ? "Saving…" : submitLabel}
-        </button>
-        <Link href="/admin/products" className="text-sm font-medium text-husk-soft hover:text-husk">
-          Cancel
-        </Link>
+        <div className="flex items-center gap-3">
+          <button
+            type="submit"
+            disabled={pending}
+            className={cn(
+              "flex-1 rounded-full px-6 py-3 font-medium text-white transition-colors",
+              pending ? "bg-husk/60" : "bg-paddy-900 hover:bg-paddy-950",
+            )}
+          >
+            {pending ? "Saving…" : submitLabel}
+          </button>
+          <Link href="/admin/products" className="px-2 text-sm font-medium text-husk-soft hover:text-husk">
+            Cancel
+          </Link>
+        </div>
       </div>
     </form>
+  );
+}
+
+function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-2xl border border-husk/10 bg-white p-5">
+      <h2 className="mb-4 text-sm font-semibold text-husk">{title}</h2>
+      {children}
+    </section>
   );
 }
 

@@ -40,5 +40,15 @@ export function priceFor(
   return applyDiscount(basePriceFor(pricePerKg, weight), discountPercent);
 }
 
-export const formatLKR = (n: number) =>
+/**
+ * The shop's one standing offer: 5% off the rice subtotal when the customer
+ * pays online by card. Delivery is never discounted.
+ */
+export const ONLINE_PAYMENT_DISCOUNT_PERCENT = 5;
+
+export function onlinePaymentDiscount(subtotal: number): number {
+  return Math.round((subtotal * ONLINE_PAYMENT_DISCOUNT_PERCENT) / 100);
+}
+
+export const formatLKR =(n: number) =>
   "Rs. " + n.toLocaleString("en-LK", { maximumFractionDigits: 0 });

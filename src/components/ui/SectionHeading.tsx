@@ -30,24 +30,14 @@ export default function SectionHeading({
       )}
     >
       <div className={cn("max-w-2xl", align === "center" && "mx-auto")}>
-        <p
-          className={cn(
-            "kicker mb-4 flex items-center gap-3",
-            align === "center" && "justify-center",
-            isLight ? "text-harvest-300" : "text-clay-500",
-          )}
-        >
-          <span
-            className={cn(
-              "h-px w-8",
-              isLight ? "bg-harvest-400/60" : "bg-clay-400/50",
-            )}
-          />
-          {kicker}
-        </p>
+        {kicker && (
+          <p className={cn("mb-3 text-sm font-medium", isLight ? "text-rice-100/70" : "text-husk-soft")}>
+            {kicker}
+          </p>
+        )}
         <h2
           className={cn(
-            "font-display text-[clamp(2rem,4.5vw,3.4rem)] font-medium",
+            "text-[clamp(1.75rem,3.6vw,2.75rem)] font-semibold tracking-tight",
             isLight ? "text-rice-50" : "text-husk",
           )}
         >
@@ -56,7 +46,7 @@ export default function SectionHeading({
         {intro && (
           <p
             className={cn(
-              "mt-5 text-[1.02rem] leading-relaxed",
+              "mt-3 max-w-xl text-base leading-relaxed",
               isLight ? "text-rice-100/75" : "text-husk-soft",
             )}
           >
@@ -69,12 +59,12 @@ export default function SectionHeading({
         <Link
           href={link.href}
           className={cn(
-            "group inline-flex shrink-0 items-center gap-2 text-sm font-semibold uppercase tracking-widest",
-            isLight ? "text-harvest-300" : "text-paddy-700",
+            "group inline-flex shrink-0 items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline",
+            isLight ? "text-rice-50" : "text-husk",
           )}
         >
           {link.label}
-          <span className="transition-transform duration-300 group-hover:translate-x-1">
+          <span className="transition-transform duration-200 group-hover:translate-x-0.5">
             →
           </span>
         </Link>

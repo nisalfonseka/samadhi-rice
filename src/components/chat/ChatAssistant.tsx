@@ -280,6 +280,7 @@ export default function ChatAssistant({
       </form>
 
       {/* whatsapp fallback */}
+      {whatsapp && (
       <a
         href={`https://wa.me/${whatsapp}`}
         target="_blank"
@@ -288,6 +289,7 @@ export default function ChatAssistant({
       >
         Prefer a human? Chat on WhatsApp →
       </a>
+      )}
     </div>
   );
 }

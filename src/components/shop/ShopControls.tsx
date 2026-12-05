@@ -9,17 +9,17 @@ type Cat = { name: string; slug: string; count: number };
 
 const SORTS = [
   { value: "featured", label: "Featured" },
-  { value: "price-asc", label: "Price: low to high" },
-  { value: "price-desc", label: "Price: high to low" },
+  { value: "price-asc", label: "Lowest price" },
+  { value: "price-desc", label: "Highest price" },
   { value: "rating", label: "Top rated" },
   { value: "newest", label: "Newest" },
 ];
 
 const PRICES = [
   { value: "", label: "Any price" },
-  { value: "lt300", label: "Under Rs. 300 / kg" },
-  { value: "300-400", label: "Rs. 300 – 400 / kg" },
-  { value: "gt400", label: "Over Rs. 400 / kg" },
+  { value: "lt300", label: "Under Rs. 300" },
+  { value: "300-400", label: "Rs. 300 – 400" },
+  { value: "gt400", label: "Over Rs. 400" },
 ];
 
 /* "have we hydrated yet" — createPortal needs a real document. */
@@ -48,8 +48,9 @@ export default function ShopControls({
   const activePrice = sp.get("price") ?? "";
   const hasFilters = Boolean(activeCategory || activePrice || sp.get("q") || sp.get("sort"));
 
-  // badge on the mobile trigger — only counts what the sheet actually controls
-  const sheetCount = (activePrice ? 1 : 0) + (activeSort !== "featured" ? 1 : 0);
+  // badge on the mobile trigger — counts what the sheet controls
+  const sheetCount =
+    (activeCategory ? 1 : 0) + (activePrice ? 1 : 0) + (activeSort !== "featured" ? 1 : 0);
 
   const setParam = useCallback(
     (key: string, value: string) => {
@@ -98,11 +99,12 @@ export default function ShopControls({
   }, [sheet]);
 
   return (
-    <div className="flex flex-col gap-3 sm:gap-6">
-      {/* search — sits in a row with the filter trigger on mobile */}
-      <div className="flex items-center gap-2 sm:max-w-md">
-        <div className="relative flex-1">
-          <svg viewBox="0 0 24 24" fill="none" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-husk-soft sm:left-4 sm:h-[1.1rem] sm:w-[1.1rem]" aria-hidden>
+    <div>
+      {/* one row: search · categories · sort · price. On phones the
+          categories/sort/price fold into the filter sheet. */}
+      <div className="flex items-center gap-2 sm:gap-3">
+        <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-none lg:w-64">
+          <svg viewBox="0 0 24 24" fill="none" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-husk-soft" aria-hidden>
             <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.6" />
             <path d="m20 20-3.2-3.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
           </svg>
@@ -112,7 +114,7 @@ export default function ShopControls({
             aria-label="Search rice"
             placeholder="Search rice…"
             /* text-base on mobile keeps iOS Safari from zooming the page on focus */
-            className="w-full rounded-full border border-husk/15 bg-rice-50 py-2 pl-9 pr-9 text-base text-husk outline-none transition-colors placeholder:text-husk-soft/70 focus:border-paddy-600 sm:py-3 sm:pl-11 sm:pr-10 sm:text-sm"
+            className="h-10 w-full rounded-full border border-husk/15 bg-white pl-9 pr-9 text-base text-husk outline-none transition-colors placeholder:text-husk-soft/70 focus:border-husk/40 sm:text-sm"
           />
           {q && (
             <button
@@ -131,81 +133,58 @@ export default function ShopControls({
         <button
           onClick={() => setSheet(true)}
           aria-label="Filter and sort"
-          className="relative grid h-[2.6rem] w-[2.6rem] shrink-0 place-items-center rounded-full border border-husk/15 bg-rice-50 text-husk transition-colors active:bg-rice-200 sm:hidden"
+          className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full border border-husk/15 bg-white text-husk transition-colors active:bg-rice-200 sm:hidden"
         >
           <svg viewBox="0 0 24 24" fill="none" className="h-[1.15rem] w-[1.15rem]" aria-hidden>
             <path d="M4 7h16M7 12h10M10 17h4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
           </svg>
           {sheetCount > 0 && (
-            <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-paddy-800 px-1 text-[0.6rem] font-bold text-rice-50">
+            <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-paddy-900 px-1 text-[0.6rem] font-bold text-rice-50">
               {sheetCount}
             </span>
           )}
         </button>
-      </div>
 
-      {/* category pills — a swipeable rail on mobile, wraps from sm up.
-          The negative margin lets the rail bleed to the screen edge. */}
-      <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-1.5 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:px-0">
-        <CategoryPill
-          active={!activeCategory}
-          label="All rice"
-          onClick={() => setParam("category", "")}
-        />
-        {categories.map((c) => (
+        {/* category pills — scroll sideways rather than wrap to a second line */}
+        <div className="no-scrollbar hidden min-w-0 flex-1 gap-1.5 overflow-x-auto sm:flex">
           <CategoryPill
-            key={c.slug}
-            active={activeCategory === c.slug}
-            label={c.name}
-            count={c.count}
-            onClick={() => setParam("category", c.slug)}
+            active={!activeCategory}
+            label="All rice"
+            onClick={() => setParam("category", "")}
           />
-        ))}
-      </div>
+          {categories.map((c) => (
+            <CategoryPill
+              key={c.slug}
+              active={activeCategory === c.slug}
+              label={c.name}
+              count={c.count}
+              onClick={() => setParam("category", c.slug)}
+            />
+          ))}
+        </div>
 
-      {/* sort + price + count — desktop */}
-      <div className="hidden flex-wrap items-center gap-3 sm:flex">
-        <Select
-          label="Sort"
-          value={activeSort}
-          options={SORTS}
-          onChange={(v) => setParam("sort", v === "featured" ? "" : v)}
-        />
-        <Select
-          label="Price"
-          value={activePrice}
-          options={PRICES}
-          onChange={(v) => setParam("price", v)}
-        />
-        {hasFilters && (
-          <button
-            onClick={clearAll}
-            className="text-sm font-medium text-clay-600 underline-offset-4 hover:underline"
-          >
-            Clear filters
-          </button>
-        )}
-        <span className="ml-auto text-sm text-husk-soft">
-          {total} {total === 1 ? "variety" : "varieties"}
-        </span>
-      </div>
-
-      {/* result count + reset — mobile */}
-      <div className="flex items-center justify-between text-[0.72rem] text-husk-soft sm:hidden">
-        <span>
-          {total} {total === 1 ? "variety" : "varieties"}
-          {activeSort !== "featured" && (
-            <span className="text-husk-soft/70">
-              {" · "}
-              {SORTS.find((s) => s.value === activeSort)?.label}
-            </span>
+        <div className="hidden shrink-0 items-center gap-2 sm:flex">
+          <Select
+            label="Sort"
+            value={activeSort}
+            options={SORTS}
+            onChange={(v) => setParam("sort", v === "featured" ? "" : v)}
+          />
+          <Select
+            label="Price per kg"
+            value={activePrice}
+            options={PRICES}
+            onChange={(v) => setParam("price", v)}
+          />
+          {hasFilters && (
+            <button
+              onClick={clearAll}
+              className="px-1 text-sm font-medium text-husk-soft underline-offset-4 hover:text-husk hover:underline"
+            >
+              Clear
+            </button>
           )}
-        </span>
-        {hasFilters && (
-          <button onClick={clearAll} className="font-medium text-clay-600 underline underline-offset-2">
-            Clear all
-          </button>
-        )}
+        </div>
       </div>
 
       {/* ── mobile filter sheet ── */}
@@ -251,6 +230,18 @@ export default function ShopControls({
               </button>
             </div>
 
+            <SheetGroup label="Rice">
+              <SheetChip label="All rice" active={!activeCategory} onClick={() => setParam("category", "")} />
+              {categories.map((c) => (
+                <SheetChip
+                  key={c.slug}
+                  label={`${c.name} · ${c.count}`}
+                  active={activeCategory === c.slug}
+                  onClick={() => setParam("category", c.slug)}
+                />
+              ))}
+            </SheetGroup>
+
             <SheetGroup label="Sort by">
               {SORTS.map((o) => (
                 <SheetChip
@@ -282,7 +273,7 @@ export default function ShopControls({
               </button>
               <button
                 onClick={() => setSheet(false)}
-                className="flex-[1.6] rounded-full bg-paddy-800 py-2.5 text-sm font-semibold text-rice-50 transition-colors active:bg-paddy-900"
+                className="flex-[1.6] rounded-full bg-paddy-900 py-2.5 text-sm font-semibold text-rice-50 transition-colors active:bg-paddy-950"
               >
                 Show {total} {total === 1 ? "result" : "results"}
               </button>
@@ -311,10 +302,10 @@ function CategoryPill({
     <button
       onClick={onClick}
       className={cn(
-        "shrink-0 snap-start whitespace-nowrap rounded-full border px-3 py-1.5 text-[0.78rem] font-medium transition-all duration-300 sm:px-4 sm:py-2 sm:text-sm",
+        "h-10 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm font-medium transition-colors",
         active
-          ? "border-paddy-800 bg-paddy-800 text-rice-50"
-          : "border-husk/15 text-husk hover:border-paddy-600",
+          ? "border-paddy-900 bg-paddy-900 text-rice-50"
+          : "border-husk/15 bg-white text-husk hover:border-husk/40",
       )}
     >
       {label}
@@ -354,8 +345,8 @@ function SheetChip({
       className={cn(
         "rounded-full border px-3 py-1.5 text-[0.78rem] font-medium transition-colors",
         active
-          ? "border-paddy-800 bg-paddy-800 text-rice-50"
-          : "border-husk/15 bg-rice-100 text-husk",
+          ? "border-paddy-900 bg-paddy-900 text-rice-50"
+          : "border-husk/15 bg-white text-husk",
       )}
     >
       {label}
@@ -375,12 +366,12 @@ function Select({
   onChange: (v: string) => void;
 }) {
   return (
-    <label className="flex items-center gap-2 rounded-full border border-husk/15 bg-rice-50 py-2 pl-4 pr-2 text-sm">
-      <span className="text-husk-soft">{label}</span>
+    <label className="flex h-10 items-center rounded-full border border-husk/15 bg-white pl-3.5 pr-2 text-sm transition-colors hover:border-husk/40">
+      <span className="sr-only">{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="cursor-pointer rounded-full bg-transparent py-1 pr-1 font-medium text-husk outline-none"
+        className="cursor-pointer bg-transparent pr-1 font-medium text-husk outline-none"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>

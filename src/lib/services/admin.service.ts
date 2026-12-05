@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
+import { colomboDayRange } from "@/lib/time";
 
 export const ORDER_STATUSES = [
   "PENDING",
@@ -14,8 +15,7 @@ export type OrderStatusValue = (typeof ORDER_STATUSES)[number];
 export const LOW_STOCK_KG = 100;
 
 export async function getDashboardStats() {
-  const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
+  const { start: startOfDay } = colomboDayRange();
 
   const [
     todayOrders,
@@ -70,7 +70,6 @@ export async function getAdminProducts() {
       pricePerKg: true,
       stockKg: true,
       featured: true,
-      badge: true,
       grainMid: true,
       category: { select: { name: true } },
     },
@@ -105,29 +104,85 @@ export async function getAdminOrders(f: OrderFilters = {}) {
   return prisma.order.findMany({
     where,
     orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      orderNo: true,
-      customerName: true,
-      phone: true,
-      email: true,
-      addressLine: true,
-      city: true,
-      district: true,
-      notes: true,
-      createdAt: true,
-      subtotal: true,
-      deliveryFee: true,
-      total: true,
-      paymentMethod: true,
-      paymentStatus: true,
-      status: true,
-      items: {
-        select: { name: true, quantity: true, weightKg: true, unitPrice: true },
-      },
-    },
+    select: BOARD_ORDER_SELECT,
     take: 200,
   });
+}
+
+/** Everything the order board, drawer, invoice and receipt need. */
+export const BOARD_ORDER_SELECT = {
+  id: true,
+  orderNo: true,
+  customerName: true,
+  phone: true,
+  email: true,
+  addressLine: true,
+  city: true,
+  district: true,
+  notes: true,
+  createdAt: true,
+  subtotal: true,
+  deliveryFee: true,
+  discount: true,
+  total: true,
+  amountPaid: true,
+  paymentMethod: true,
+  paymentStatus: true,
+  status: true,
+  tracking: true,
+  items: {
+    select: { id: true, name: true, quantity: true, weightKg: true, unitPrice: true },
+  },
+} satisfies Prisma.OrderSelect;
+
+export type BoardOrder = Prisma.OrderGetPayload<{ select: typeof BOARD_ORDER_SELECT }>;
+
+/**
+ * The working view for the shop: what still needs doing (oldest first, so
+ * nothing waits forever), what came in today, and a count per status.
+ */
+export async function getOrderBoard() {
+  const { start, end } = colomboDayRange();
+  const [open, today, groups, todayAgg] = await prisma.$transaction([
+    prisma.order.findMany({
+      where: { status: { in: ["PENDING", "CONFIRMED", "PROCESSING"] } },
+      orderBy: { createdAt: "asc" },
+      select: BOARD_ORDER_SELECT,
+      take: 300,
+    }),
+    prisma.order.findMany({
+      where: { createdAt: { gte: start, lte: end } },
+      orderBy: { createdAt: "desc" },
+      select: BOARD_ORDER_SELECT,
+    }),
+    prisma.order.groupBy({
+      by: ["status"],
+      _count: { _all: true },
+      orderBy: { status: "asc" },
+    }),
+    prisma.order.aggregate({
+      _sum: { total: true },
+      where: { createdAt: { gte: start, lte: end }, status: { not: "CANCELLED" } },
+    }),
+  ]);
+  const counts = Object.fromEntries(ORDER_STATUSES.map((st) => [st, 0])) as Record<
+    OrderStatusValue,
+    number
+  >;
+  for (const g of groups) {
+    counts[g.status as OrderStatusValue] = (g._count as { _all?: number })._all ?? 0;
+  }
+  return { open, today, counts, todayRevenue: todayAgg._sum.total ?? 0 };
+}
+
+export async function getOrdersByIds(ids: string[]) {
+  if (ids.length === 0) return [];
+  const rows = await prisma.order.findMany({
+    where: { id: { in: ids.slice(0, 200) } },
+    select: BOARD_ORDER_SELECT,
+  });
+  const order = new Map(ids.map((id, i) => [id, i]));
+  return rows.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
 }
 
 export async function getAdminOrder(id: string) {

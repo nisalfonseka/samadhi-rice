@@ -9,7 +9,6 @@ import { useWishlist } from "@/providers/WishlistProvider";
 import { useSearch } from "@/providers/SearchProvider";
 import { NAV_LINKS } from "@/lib/data";
 import { cn } from "@/lib/utils";
-import { VscSearchSparkle } from "react-icons/vsc";
 
 /* ------------------------------------------------------------ icons ------ */
 const Icon = {
@@ -71,7 +70,6 @@ export default function Header({ hotline }: { hotline?: string }) {
   const pathname = usePathname();
   const [overHero, setOverHero] = useState(pathname === "/");
   const [compact, setCompact] = useState(false);
-  const [progress, setProgress] = useState(0);
   const [open, setOpen] = useState(false);
   const [bump, setBump] = useState(false);
   const [hydrated, setHydrated] = useState(false);
@@ -107,7 +105,7 @@ export default function Header({ hotline }: { hotline?: string }) {
     return () => obs.disconnect();
   }, [pathname]);
 
-  // shrink + scroll-progress line
+  // shrink on scroll
   useEffect(() => {
     let raf = 0;
     const onScroll = () => {
@@ -115,8 +113,6 @@ export default function Header({ hotline }: { hotline?: string }) {
       raf = requestAnimationFrame(() => {
         const y = window.scrollY;
         setCompact(y > 40);
-        const h = document.documentElement.scrollHeight - window.innerHeight;
-        setProgress(h > 0 ? Math.min(1, y / h) : 0);
         raf = 0;
       });
     };
@@ -161,7 +157,7 @@ export default function Header({ hotline }: { hotline?: string }) {
         className={cn(
           "relative z-10 overflow-hidden",
           hydrated ? "transition-[height,opacity,background-color] duration-500" : "",
-          light ? "bg-transparent text-rice-100" : "bg-paddy-700 text-rice-100",
+          light ? "bg-transparent text-rice-100" : "bg-paddy-900 text-rice-100",
           compact ? "h-0 opacity-0" : "h-9 opacity-100 border-b border-white/10",
         )}
       >
@@ -171,9 +167,9 @@ export default function Header({ hotline }: { hotline?: string }) {
           {hotline ? (
             <a
               href={`tel:${hotline}`}
-              className="flex shrink-0 items-center gap-1.5 text-[0.72rem] tracking-wide text-rice-100/80 transition-colors hover:text-harvest-300"
+              className="flex shrink-0 items-center gap-1.5 text-[0.72rem] text-rice-100/80 transition-colors hover:text-white"
             >
-              <Icon.Phone className="h-3 w-3 text-harvest-400" />
+              <Icon.Phone className="h-3 w-3" />
               {hotline}
             </a>
           ) : (
@@ -184,8 +180,8 @@ export default function Header({ hotline }: { hotline?: string }) {
           <Link
             href="/branches"
             className={cn(
-              "flex shrink-0 items-center gap-1.5 rounded-full border border-harvest-500/30 px-3 py-0.5 text-[0.7rem] font-medium tracking-wide transition-all hover:border-harvest-400 hover:text-harvest-300",
-              isActive("/branches") ? "border-harvest-400 text-harvest-300" : "text-rice-100/75",
+              "flex shrink-0 items-center gap-1.5 text-[0.72rem] font-medium transition-colors hover:text-white",
+              isActive("/branches") ? "text-white" : "text-rice-100/75",
             )}
           >
             <Icon.MapPin className="h-3 w-3" />
@@ -201,7 +197,7 @@ export default function Header({ hotline }: { hotline?: string }) {
           hydrated ? "transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]" : "",
           light
             ? "bg-transparent text-rice-50"
-            : "bg-rice-100/85 text-husk shadow-[0_1px_0_rgba(34,31,23,0.08),0_18px_40px_-30px_rgba(34,31,23,0.6)] backdrop-blur-xl",
+            : "border-b border-husk/10 bg-rice-50/95 text-husk backdrop-blur-md",
         )}
       >
         <div
@@ -242,17 +238,15 @@ export default function Header({ hotline }: { hotline?: string }) {
                   key={l.href}
                   href={l.href}
                   className={cn(
-                    "group relative py-1 text-[0.92rem] font-medium tracking-wide transition-colors duration-200",
-                    active
-                      ? light ? "text-harvest-300" : "text-paddy-700"
-                      : "hover:opacity-80",
+                    "group relative py-1 text-[0.92rem] font-medium transition-opacity duration-200",
+                    active ? "" : "opacity-75 hover:opacity-100",
                   )}
                 >
                   {l.label}
                   {/* underline — always visible when active, animates in on hover */}
                   <span
                     className={cn(
-                      "pointer-events-none absolute -bottom-0.5 left-0 h-px bg-harvest-500 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                      "pointer-events-none absolute -bottom-0.5 left-0 h-px bg-current transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
                       active ? "w-full" : "w-0 group-hover:w-full",
                     )}
                   />
@@ -260,34 +254,15 @@ export default function Header({ hotline }: { hotline?: string }) {
               );
             })}
 
-            {/* AI Mode Button */}
             <Link
               href="/rice-finder"
               className={cn(
-                "group relative flex items-center justify-center rounded-full px-4 py-1.5 transition-colors",
-                light ? "text-white hover:text-white" : "text-paddy-900 hover:text-paddy-900"
+                "rounded-full border px-4 py-1.5 text-[0.92rem] font-medium transition-colors",
+                light ? "border-white/40 hover:border-white" : "border-husk/20 hover:border-paddy-900",
+                isActive("/rice-finder") && (light ? "border-white" : "border-paddy-900"),
               )}
             >
-              {/* Default Border */}
-              <div className="pointer-events-none absolute inset-0 rounded-full border-[1.5px] border-current opacity-30 transition-opacity duration-300 group-hover:opacity-0" />
-              
-              {/* Animated Gradient Border Mask (Hover) */}
-              <div 
-                className="pointer-events-none absolute inset-0 rounded-full opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-                style={{
-                  padding: "1.5px",
-                  background: "linear-gradient(90deg, #4285F4, #EA4335, #FBBC05, #34A853, #4285F4) 0% 0% / 200% 100%",
-                  WebkitMask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
-                  WebkitMaskComposite: "xor",
-                  maskComposite: "exclude",
-                  animation: "google-border-flow 3s linear infinite"
-                }}
-              />
-
-              <div className="relative flex items-center gap-1.5 font-medium text-[0.92rem]">
-                <VscSearchSparkle className="text-[1.1rem]" />
-                <span>AI Mode</span>
-              </div>
+              Rice Finder
             </Link>
           </nav>
 
@@ -317,7 +292,7 @@ export default function Header({ hotline }: { hotline?: string }) {
               <Icon.Heart className="h-[1.15rem] w-[1.15rem]" />
               <span
                 className={cn(
-                  "absolute -right-0 -top-0 grid h-[1.15rem] min-w-[1.15rem] place-items-center rounded-full bg-clay-500 px-1 text-[0.65rem] font-bold text-rice-50 transition-transform duration-300",
+                  "absolute -right-0 -top-0 grid h-[1.15rem] min-w-[1.15rem] place-items-center rounded-full bg-paddy-900 px-1 text-[0.65rem] font-semibold text-white transition-transform duration-300",
                   wishlistCount > 0 ? "scale-100" : "scale-0",
                 )}
               >
@@ -332,7 +307,7 @@ export default function Header({ hotline }: { hotline?: string }) {
               <Icon.Bag className="h-[1.3rem] w-[1.3rem] lg:h-[1.15rem] lg:w-[1.15rem]" />
               <span
                 className={cn(
-                  "absolute -right-0 -top-0 grid h-[1.15rem] min-w-[1.15rem] place-items-center rounded-full bg-harvest-500 px-1 text-[0.65rem] font-bold text-paddy-950 transition-transform duration-300",
+                  "absolute -right-0 -top-0 grid h-[1.15rem] min-w-[1.15rem] place-items-center rounded-full bg-paddy-900 px-1 text-[0.65rem] font-semibold text-white transition-transform duration-300",
                   count > 0 ? "scale-100" : "scale-0",
                   bump && "animate-[bump_0.55s_cubic-bezier(0.16,1,0.3,1)]",
                 )}
@@ -343,13 +318,6 @@ export default function Header({ hotline }: { hotline?: string }) {
           </div>
         </div>
 
-        {/* scroll-progress grain line */}
-        <div className="absolute inset-x-0 bottom-0 h-px bg-current/10">
-          <div
-            className="h-full origin-left bg-harvest-500 transition-[width] duration-150"
-            style={{ width: `${progress * 100}%` }}
-          />
-        </div>
       </div>
 
       {/* ── mobile overlay menu ──
@@ -372,15 +340,12 @@ export default function Header({ hotline }: { hotline?: string }) {
                   href={l.href}
                   onClick={() => setOpen(false)}
                   className={cn(
-                    "flex items-baseline gap-2.5 border-b border-husk/10 py-3 font-display text-xl transition-all duration-500",
-                    active ? "text-paddy-700" : "text-husk",
+                    "flex items-baseline gap-2.5 border-b border-husk/10 py-3 text-xl font-medium tracking-tight transition-all duration-500",
+                    active ? "text-husk" : "text-husk/80",
                     open ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0",
                   )}
                   style={{ transitionDelay: open ? `${90 + i * 55}ms` : "0ms" }}
                 >
-                  <span className={cn("font-body text-[0.68rem] tabular-nums", active ? "text-paddy-500/70" : "text-harvest-500/70")}>
-                    0{i + 1}
-                  </span>
                   {l.label}
                 </Link>
               );
@@ -390,31 +355,12 @@ export default function Header({ hotline }: { hotline?: string }) {
               href="/rice-finder"
               onClick={() => setOpen(false)}
               className={cn(
-                "group relative mt-4 inline-flex self-start rounded-full px-4 py-2 transition-all duration-500 text-paddy-900",
+                "mt-5 inline-flex self-start rounded-full border border-husk/20 px-4 py-2 text-sm font-medium text-husk transition-all duration-500",
                 open ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
               )}
               style={{ transitionDelay: open ? `${90 + (NAV_LINKS.length + 1) * 55}ms` : "0ms" }}
             >
-              {/* Default Border */}
-              <div className="pointer-events-none absolute inset-0 rounded-full border-[1.5px] border-current opacity-30 transition-opacity duration-300 group-hover:opacity-0" />
-
-              {/* Animated Gradient Border Mask (Hover) */}
-              <div
-                className="pointer-events-none absolute inset-0 rounded-full opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-                style={{
-                  padding: "1.5px",
-                  background: "linear-gradient(90deg, #4285F4, #EA4335, #FBBC05, #34A853, #4285F4) 0% 0% / 200% 100%",
-                  WebkitMask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
-                  WebkitMaskComposite: "xor",
-                  maskComposite: "exclude",
-                  animation: "google-border-flow 3s linear infinite"
-                }}
-              />
-
-              <div className="relative flex items-center gap-1.5 text-[0.82rem] font-medium">
-                <VscSearchSparkle className="text-base" />
-                <span>AI Mode</span>
-              </div>
+              Rice Finder
             </Link>
           </nav>
           <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.78rem] text-husk-soft">

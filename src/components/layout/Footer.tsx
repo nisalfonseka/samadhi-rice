@@ -1,17 +1,14 @@
 import Link from "next/link";
 import Logo from "@/components/ui/Logo";
 import { getSettings } from "@/lib/services/settings.service";
-import { getBranches } from "@/lib/services/branch.service";
+import { getShopIdentity } from "@/lib/services/shop-identity.service";
+import { prisma } from "@/lib/db";
 
 const COLS = [
   {
     title: "Shop",
     links: [
-      { label: "Suwandel Rice", href: "/shop/suwandel-rice" },
-      { label: "Kalu Heenati", href: "/shop/kalu-heenati" },
-      { label: "Red Raw Rice", href: "/shop/red-raw-rice" },
-      { label: "Keeri Samba", href: "/shop/keeri-samba" },
-      { label: "All varieties", href: "/shop" },
+      { label: "All rice", href: "/shop" },
     ],
   },
   {
@@ -51,7 +48,7 @@ function SocialIcon({ label, href, path }: { label: string; href: string; path: 
       aria-label={label}
       target="_blank"
       rel="noopener noreferrer"
-      className="grid h-8 w-8 place-items-center rounded-full border border-rice-50/15 text-rice-100/80 transition-all duration-300 hover:border-harvest-500 hover:text-harvest-400 sm:h-10 sm:w-10"
+      className="grid h-9 w-9 place-items-center rounded-full border border-white/15 text-rice-100/80 transition-colors hover:border-white/50 hover:text-white"
     >
       <svg viewBox="0 0 24 24" className="h-[0.9rem] w-[0.9rem] sm:h-[1.05rem] sm:w-[1.05rem]" fill="currentColor" aria-hidden>
         <path d={path} />
@@ -61,9 +58,12 @@ function SocialIcon({ label, href, path }: { label: string; href: string; path: 
 }
 
 export default async function Footer() {
-  const [s, branches] = await Promise.all([
+  const [s, shop, categories] = await Promise.all([
     getSettings(),
-    getBranches(),
+    getShopIdentity(),
+    prisma.category
+      .findMany({ orderBy: { name: "asc" }, select: { name: true, slug: true } })
+      .catch(() => []),
   ]);
 
   const socials = [
@@ -78,38 +78,58 @@ export default async function Footer() {
     },
   ].filter(Boolean) as { label: string; href: string; path: string }[];
 
-  return (
-    <footer className="bg-field relative z-10 overflow-hidden text-rice-100">
+  const cols = [
+    {
+      title: "Shop",
+      links: [
+        ...categories.map((c) => ({ label: c.name, href: `/shop?category=${c.slug}` })),
+        ...COLS[0].links,
+      ],
+    },
+    ...COLS.slice(1),
+  ];
 
-      <div className="mx-auto max-w-7xl px-5 pb-6 pt-10 sm:px-8 sm:pb-10 sm:pt-20">
-        <div className="grid grid-cols-1 gap-7 sm:gap-10 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-12">
-          {/* brand */}
-          <div className="max-w-sm">
-            <Logo className="text-rice-50" />
-            <p className="mt-3 text-sm leading-relaxed text-rice-100/70 sm:mt-5 sm:text-[0.95rem]">
-              {s.siteTagline || "Single-origin Sri Lankan rice, milled fresh from family paddy fields and carried to your kitchen."}
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2 sm:mt-6 sm:gap-3">
-              {socials.map((soc) => (
-                <SocialIcon key={soc.label} label={soc.label} href={soc.href} path={soc.path} />
+  return (
+    <footer className="relative z-10 bg-paddy-900 text-rice-100">
+      <div className="mx-auto max-w-7xl px-4 pb-8 pt-14 sm:px-8 sm:pt-20">
+        <div className="grid gap-10 lg:grid-cols-[1.3fr_2fr]">
+          {/* who + where */}
+          <div>
+            <Logo className="text-white" />
+            <address className="mt-6 space-y-1 text-sm not-italic leading-relaxed text-rice-100/75">
+              <p className="font-medium text-white">{shop.branchName}</p>
+              {shop.addressLines.map((l) => (
+                <p key={l}>{l}</p>
               ))}
+            </address>
+            <div className="mt-4 space-y-1 text-sm">
+              {shop.phones.map((p) => (
+                <a key={p} href={`tel:${p.replace(/\s/g, "")}`} className="block tabular-nums text-white hover:underline">
+                  {p}
+                </a>
+              ))}
+              <a href={`mailto:${shop.email}`} className="block text-white hover:underline">
+                {shop.email}
+              </a>
             </div>
+            {socials.length > 0 && (
+              <div className="mt-6 flex flex-wrap gap-2">
+                {socials.map((soc) => (
+                  <SocialIcon key={soc.label} label={soc.label} href={soc.href} path={soc.path} />
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* link columns — own mini-grid on mobile/tablet (matches the desktop
-              side-by-side feel instead of stacking full-width), dissolves via
-              `contents` at lg so the 3 cols become direct siblings of brand again */}
-          <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 sm:gap-x-6 lg:contents">
-            {COLS.map((col) => (
+          {/* links */}
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+            {cols.map((col) => (
               <div key={col.title}>
-                <h4 className="font-display text-base text-rice-50 sm:text-lg">{col.title}</h4>
-                <ul className="mt-2.5 space-y-2 text-sm sm:mt-4 sm:space-y-3 sm:text-[0.92rem]">
+                <h4 className="text-sm font-medium text-white">{col.title}</h4>
+                <ul className="mt-4 space-y-2.5 text-sm">
                   {col.links.map((l) => (
-                    <li key={l.href}>
-                      <Link
-                        href={l.href}
-                        className="text-rice-100/70 transition-colors hover:text-harvest-400"
-                      >
+                    <li key={l.href + l.label}>
+                      <Link href={l.href} className="text-rice-100/65 transition-colors hover:text-white">
                         {l.label}
                       </Link>
                     </li>
@@ -120,92 +140,11 @@ export default async function Footer() {
           </div>
         </div>
 
-        {/* contact strip */}
-        <div className="mt-7 border-t border-rice-50/10 pt-5 sm:mt-14 sm:pt-8">
-          {/* general contact line */}
-          {(s.contactPhone || s.contactEmail) && (
-            <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-rice-100/65 sm:mb-6 sm:gap-x-6 sm:text-sm">
-              <span className="text-rice-50/80 font-medium">Talk to us</span>
-              {s.contactPhone && <span>{s.contactPhone}</span>}
-              {s.contactEmail && (
-                <a href={`mailto:${s.contactEmail}`} className="hover:text-harvest-400 transition-colors">
-                  {s.contactEmail}
-                </a>
-              )}
-            </div>
-          )}
-
-          {/* branches grid — falls back to settings-based single location */}
-          {branches.length > 0 ? (
-            <div
-              className="grid gap-4 text-xs text-rice-100/65 sm:gap-6 sm:text-sm"
-              style={{ gridTemplateColumns: `repeat(${Math.min(branches.length, 3)}, minmax(0, 1fr))` }}
-            >
-              {branches.map((b) => (
-                <div key={b.id}>
-                  <span className="block text-[0.65rem] font-semibold uppercase tracking-widest text-rice-50/50 mb-1 sm:text-[0.7rem]">
-                    {b.name}
-                  </span>
-                  <p>{b.address}</p>
-                  {b.city && <p>{b.city}</p>}
-                  {b.phone && <p className="mt-1">{b.phone}</p>}
-                  {b.hours && <p className="mt-1 text-rice-100/45">{b.hours}</p>}
-                  {b.mapsUrl && (
-                    <a
-                      href={b.mapsUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-1.5 inline-block text-harvest-400 hover:text-harvest-300 transition-colors"
-                    >
-                      View on map →
-                    </a>
-                  )}
-                </div>
-              ))}
-            </div>
-          ) : (
-            /* fallback single-location from settings */
-            <div className="grid gap-4 text-xs text-rice-100/65 sm:grid-cols-2 sm:gap-6 sm:text-sm">
-              <div>
-                <span className="block text-[0.65rem] font-semibold uppercase tracking-widest text-rice-50/50 mb-1 sm:text-[0.7rem]">
-                  Visit / Mill
-                </span>
-                <p>{s.addressLine1}</p>
-                {s.addressCity && <p>{s.addressCity}</p>}
-                {s.addressGoogleMaps && (
-                  <a
-                    href={s.addressGoogleMaps}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-1.5 inline-block text-harvest-400 hover:text-harvest-300 transition-colors"
-                  >
-                    View on map →
-                  </a>
-                )}
-              </div>
-              <div>
-                <span className="block text-[0.65rem] font-semibold uppercase tracking-widest text-rice-50/50 mb-1 sm:text-[0.7rem]">
-                  Hours
-                </span>
-                <p>{s.businessHours}</p>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* bottom bar */}
-        <div className="mt-6 flex flex-col items-start justify-between gap-3 border-t border-rice-50/10 pt-4 text-[0.68rem] text-rice-100/55 sm:mt-10 sm:flex-row sm:items-center sm:gap-4 sm:pt-7 sm:text-[0.82rem]">
-          <p>© {new Date().getFullYear()} SamadhiRice.lk · Milled in Sri Lanka 🇱🇰</p>
-          <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-            {s.payhereEnabled && (
-              <>
-                <span className="rounded-md border border-rice-50/15 px-1.5 py-0.5 sm:px-2 sm:py-1">PayHere</span>
-                <span className="rounded-md border border-rice-50/15 px-1.5 py-0.5 sm:px-2 sm:py-1">Visa</span>
-                <span className="rounded-md border border-rice-50/15 px-1.5 py-0.5 sm:px-2 sm:py-1">Mastercard</span>
-              </>
-            )}
-            <span className="rounded-md border border-rice-50/15 px-1.5 py-0.5 sm:px-2 sm:py-1">Cash on Delivery</span>
-          </div>
+        <div className="mt-14 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-rice-100/55 sm:flex-row sm:items-center sm:justify-between">
+          <p>© {new Date().getFullYear()} SamadhiRice.lk</p>
+          <p>
+            Cash on delivery{s.payhereEnabled ? " · Card payments (5% off)" : ""}
+          </p>
         </div>
       </div>
     </footer>
