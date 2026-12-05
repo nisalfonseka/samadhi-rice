@@ -167,7 +167,7 @@ export default async function Home() {
       )}
       {s.sectionBlogPreview && <BlogPreview />}
       {s.sectionNewsletter && <Newsletter />}
-      {s.sectionOffers && <OfferBand cardEnabled={s.payhereEnabled} codEnabled={s.codEnabled} />}
+      {s.sectionOffers && <OfferBand />}
     </>
   );
 }
