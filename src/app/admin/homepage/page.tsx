@@ -111,6 +111,12 @@ export default async function AdminHomepageEditor() {
             description="Email sign-up banner at the bottom."
             enabled={settings.sectionNewsletter}
           />
+          <SectionToggleRow
+            settingKey="section_offers"
+            label="Card offer (5% off)"
+            description="Explains the card-payment discount, just above the footer."
+            enabled={settings.sectionOffers}
+          />
         </ul>
       </section>
 

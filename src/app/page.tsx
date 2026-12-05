@@ -14,6 +14,7 @@ import type { HomepageReview } from "@/components/home/Testimonials";
 import BlogPreview from "@/components/home/BlogPreview";
 import Newsletter from "@/components/home/Newsletter";
 import { getSettings } from "@/lib/services/settings.service";
+import OfferBand from "@/components/home/OfferBand";
 import { prisma } from "@/lib/db";
 import JsonLd from "@/components/seo/JsonLd";
 import { absoluteUrl, DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
@@ -166,6 +167,7 @@ export default async function Home() {
       )}
       {s.sectionBlogPreview && <BlogPreview />}
       {s.sectionNewsletter && <Newsletter />}
+      {s.sectionOffers && <OfferBand cardEnabled={s.payhereEnabled} codEnabled={s.codEnabled} />}
     </>
   );
 }
