@@ -5,7 +5,7 @@ import { getShopIdentity } from "@/lib/services/shop-identity.service";
 
 export type DocKind = "invoice" | "receipt";
 
-/** Renders invoices (A4) or parcel receipts (A5) for one or more orders. */
+/** Renders invoices (A4) or parcel receipts (A4, label in the top half) for one or more orders. */
 export async function pdfResponse(kind: DocKind, orders: DocOrder[]) {
   const shop = await getShopIdentity();
   const element =
