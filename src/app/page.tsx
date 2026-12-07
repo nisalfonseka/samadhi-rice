@@ -13,6 +13,7 @@ import BlogPreview from "@/components/home/BlogPreview";
 import Newsletter from "@/components/home/Newsletter";
 import { getSettings } from "@/lib/services/settings.service";
 import OfferBand from "@/components/home/OfferBand";
+import TraditionalShowcase from "@/components/home/TraditionalShowcase";
 import { prisma } from "@/lib/db";
 import JsonLd from "@/components/seo/JsonLd";
 import { absoluteUrl, DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
@@ -146,6 +147,7 @@ export default async function Home() {
           products={popular}
         />
       )}
+      <TraditionalShowcase products={traditional} />
       <ProductGridSection
         id="offers"
         tone="sand"
@@ -154,14 +156,7 @@ export default async function Home() {
         products={onOffer}
       />
       <ProductGridSection
-        id="traditional"
-        title="Traditional rice"
-        intro="Heirloom Sri Lankan varieties, grown and milled the old way."
-        products={traditional}
-      />
-      <ProductGridSection
         id="daily"
-        tone="sand"
         title="Daily rice"
         intro="Everyday rice for the family table."
         products={daily}
