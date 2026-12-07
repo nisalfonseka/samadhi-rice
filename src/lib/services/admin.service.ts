@@ -128,6 +128,9 @@ export const BOARD_ORDER_SELECT = {
   discount: true,
   total: true,
   amountPaid: true,
+  paymentRef: true,
+  paymentInfo: true,
+  paidAt: true,
   paymentMethod: true,
   paymentStatus: true,
   status: true,
@@ -143,11 +146,20 @@ export type BoardOrder = Prisma.OrderGetPayload<{ select: typeof BOARD_ORDER_SEL
  * The working view for the shop: what still needs doing (oldest first, so
  * nothing waits forever), what came in today, and a count per status.
  */
+/**
+ * Card orders only become real work once PayHere confirms the payment.
+ * Until then they stay out of the queue and the counts (they still show
+ * under All orders, marked "Card · not paid").
+ */
+export const READY_TO_PROCESS: Prisma.OrderWhereInput = {
+  NOT: { paymentMethod: "PAYHERE", paymentStatus: { not: "PAID" } },
+};
+
 export async function getOrderBoard() {
   const { start, end } = colomboDayRange();
   const [open, today, groups, todayAgg] = await prisma.$transaction([
     prisma.order.findMany({
-      where: { status: { in: ["PENDING", "CONFIRMED", "PROCESSING"] } },
+      where: { status: { in: ["PENDING", "CONFIRMED", "PROCESSING"] }, ...READY_TO_PROCESS },
       orderBy: { createdAt: "asc" },
       select: BOARD_ORDER_SELECT,
       take: 300,
@@ -159,12 +171,13 @@ export async function getOrderBoard() {
     }),
     prisma.order.groupBy({
       by: ["status"],
+      where: READY_TO_PROCESS,
       _count: { _all: true },
       orderBy: { status: "asc" },
     }),
     prisma.order.aggregate({
       _sum: { total: true },
-      where: { createdAt: { gte: start, lte: end }, status: { not: "CANCELLED" } },
+      where: { createdAt: { gte: start, lte: end }, status: { not: "CANCELLED" }, ...READY_TO_PROCESS },
     }),
   ]);
   const counts = Object.fromEntries(ORDER_STATUSES.map((st) => [st, 0])) as Record<

@@ -17,6 +17,8 @@ import { sendStatusUpdate } from "@/lib/services/email.service";
 import { notifyOrderStatusSms, sendSMS, smsKey } from "@/lib/services/sms.service";
 import { SMS_EVENTS, isValidSenderId, normalizeLkMobile, type SmsEvent } from "@/lib/sms";
 import { ORDER_STATUSES, type OrderStatusValue } from "@/lib/services/admin.service";
+import { reconcileCardPayment } from "@/lib/services/payment.service";
+import { payhereConfig } from "@/lib/payhere";
 
 function slugify(s: string) {
   return s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -126,6 +128,24 @@ export async function recordOrderPayment(orderId: string, amountPaid: number) {
   revalidatePath("/admin/orders");
   revalidatePath(`/admin/orders/${orderId}`);
   revalidatePath("/admin");
+}
+
+/** Ask PayHere directly whether an unpaid card order was actually paid. */
+export async function checkCardPayment(orderId: string): Promise<{ ok: boolean; message: string }> {
+  await assertAdmin();
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    select: { orderNo: true, paymentMethod: true, paymentStatus: true },
+  });
+  if (!order) return { ok: false, message: "Order not found" };
+  if (!payhereConfig().apiConfigured)
+    return { ok: false, message: "PayHere API key not set (PAYHERE_APP_ID / PAYHERE_APP_SECRET)" };
+  const paid = await reconcileCardPayment(order);
+  revalidatePath("/admin/orders");
+  revalidatePath("/admin");
+  return paid
+    ? { ok: true, message: "Paid — PayHere confirmed the payment" }
+    : { ok: false, message: "PayHere has no completed payment for this order (or couldn't be reached)" };
 }
 
 export async function setOrderTracking(orderId: string, tracking: string) {

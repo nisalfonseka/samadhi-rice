@@ -4,6 +4,9 @@ import { getSettings, deliveryFeeFrom } from "@/lib/services/settings.service";
 import { after } from "next/server";
 import { sendOrderConfirmation } from "@/lib/services/email.service";
 import { notifyAdminNewOrder, notifyOrderSms } from "@/lib/services/sms.service";
+import { payhereConfig } from "@/lib/payhere";
+import { randomInt } from "node:crypto";
+import { reconcileCardPayment } from "@/lib/services/payment.service";
 
 export class OrderError extends Error {}
 
@@ -23,9 +26,13 @@ export type CreateOrderInput = {
   userId?: string;
 };
 
+// Order numbers open the customer's order page, so the random part must not
+// be guessable: crypto randomness, no look-alike characters.
+const ORDER_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 function generateOrderNo(): string {
-  const t = Date.now().toString(36).toUpperCase().slice(-6);
-  const r = Math.random().toString(36).toUpperCase().slice(2, 5);
+  const t = Date.now().toString(36).toUpperCase().slice(-5);
+  let r = "";
+  for (let i = 0; i < 5; i++) r += ORDER_ALPHABET[randomInt(ORDER_ALPHABET.length)];
   return `SR-${t}${r}`;
 }
 
@@ -78,7 +85,7 @@ export async function createOrder(input: CreateOrderInput) {
 
   const settings = await getSettings();
   const isOnline = input.paymentMethod === "PAYHERE";
-  if (isOnline && !settings.payhereEnabled)
+  if (isOnline && !(settings.payhereEnabled && payhereConfig().configured))
     throw new OrderError("Card payments are not available right now");
   if (!isOnline && !settings.codEnabled)
     throw new OrderError("Cash on delivery is not available right now");
@@ -119,6 +126,25 @@ export async function createOrder(input: CreateOrderInput) {
     include: { items: true },
   });
 
+  // Cash orders are confirmed now. Card orders stay quiet until PayHere
+  // reports the payment (see /api/payhere/notify), so nobody gets an
+  // "order placed" message for a payment they abandoned.
+  if (!isOnline) await notifyOrderPlaced(order);
+
+  return order;
+}
+
+export async function getOrderByNo(orderNo: string) {
+  return prisma.order.findUnique({
+    where: { orderNo },
+    include: { items: true },
+  });
+}
+
+type PlacedOrder = Awaited<ReturnType<typeof getOrderByNo>> & {};
+
+/** Customer email + SMS and the admin alert for a newly placed / paid order. */
+export async function notifyOrderPlaced(order: NonNullable<PlacedOrder>) {
   await sendOrderConfirmation({
     orderNo: order.orderNo,
     email: order.email,
@@ -131,18 +157,40 @@ export async function createOrder(input: CreateOrderInput) {
     status: order.status,
     items: order.items,
   });
-
-  // SMS goes out after the response so checkout never waits on text.lk
+  // SMS goes out after the response so nothing waits on text.lk
   after(() =>
     Promise.all([notifyOrderSms(order, "PLACED"), notifyAdminNewOrder(order)]),
   );
-
-  return order;
 }
 
-export async function getOrderByNo(orderNo: string) {
-  return prisma.order.findUnique({
-    where: { orderNo },
-    include: { items: true },
+/**
+ * A card payment didn't go through and the customer chose to pay cash
+ * instead: drop the card discount, switch to COD and send the usual
+ * "order placed" messages.
+ */
+export async function switchOrderToCod(orderNo: string) {
+  const order = await getOrderByNo(orderNo);
+  if (!order) throw new OrderError("Order not found");
+  if (order.paymentMethod !== "PAYHERE" || order.paymentStatus === "PAID" || order.status !== "PENDING")
+    throw new OrderError("This order can no longer be changed");
+  const settings = await getSettings();
+  if (!settings.codEnabled) throw new OrderError("Cash on delivery is not available right now");
+  // the card payment may have gone through a moment ago — never switch a paid order
+  if (await reconcileCardPayment(order))
+    throw new OrderError("Your card payment has just come through — nothing to pay on delivery");
+
+  // only if it is still an unpaid card order at this exact moment
+  const res = await prisma.order.updateMany({
+    where: { id: order.id, paymentMethod: "PAYHERE", status: "PENDING", NOT: { paymentStatus: "PAID" } },
+    data: {
+      paymentMethod: "COD",
+      paymentStatus: "PENDING",
+      discount: 0,
+      total: order.subtotal + order.deliveryFee,
+    },
   });
+  if (res.count !== 1) throw new OrderError("This order can no longer be changed");
+  const updated = await getOrderByNo(order.orderNo);
+  if (updated) await notifyOrderPlaced(updated);
+  return updated;
 }

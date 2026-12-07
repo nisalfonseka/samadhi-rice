@@ -127,7 +127,12 @@ export default function CheckoutClient({ config }: { config: CheckoutConfig }) {
       }
       setDone(true);
       clear();
-      router.push(`/order/${data.orderNo}`);
+      if (pay === "PAYHERE") {
+        // full navigation: /pay posts the signed order on to PayHere
+        window.location.assign(`/pay/${data.orderNo}`);
+      } else {
+        router.push(`/order/${data.orderNo}`);
+      }
     } catch {
       setServerError("Network error. Please check your connection and retry.");
       setSubmitting(false);
@@ -137,7 +142,9 @@ export default function CheckoutClient({ config }: { config: CheckoutConfig }) {
   if (done) {
     return (
       <div className="bg-paper grid min-h-screen place-items-center px-6 text-center">
-        <p className="font-display text-2xl text-husk">Placing your order…</p>
+        <p className="font-display text-2xl text-husk">
+          {pay === "PAYHERE" ? "Taking you to secure payment…" : "Placing your order…"}
+        </p>
       </div>
     );
   }

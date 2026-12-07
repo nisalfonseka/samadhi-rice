@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { READY_TO_PROCESS } from "@/lib/services/admin.service";
 import { requireAdminPage } from "@/lib/admin-guard";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import { prisma } from "@/lib/db";
@@ -17,7 +18,7 @@ export default async function AdminLayout({
 }) {
   const session = await requireAdminPage();
   const openOrders = await prisma.order
-    .count({ where: { status: { in: ["PENDING", "CONFIRMED", "PROCESSING"] } } })
+    .count({ where: { status: { in: ["PENDING", "CONFIRMED", "PROCESSING"] }, ...READY_TO_PROCESS } })
     .catch(() => 0);
 
   return (

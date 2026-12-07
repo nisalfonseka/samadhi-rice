@@ -151,6 +151,10 @@ model Order {
   total         Int
   // cash already received (advance / part payment). Balance = total - amountPaid
   amountPaid    Int           @default(0)
+  // PayHere: their payment_id, what was used (e.g. "VISA ****1292") and when it cleared
+  paymentRef    String?
+  paymentInfo   String?
+  paidAt        DateTime?
   tracking      String?
   items         OrderItem[]
   createdAt     DateTime      @default(now())

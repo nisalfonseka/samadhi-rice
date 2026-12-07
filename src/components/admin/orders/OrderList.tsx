@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { bulkConfirmOrders, setOrderStatus } from "@/app/admin/actions";
 import { formatLKR } from "@/lib/pricing";
 import { ago, fmtDate, fmtTime, isColomboToday } from "@/lib/time";
-import { NEXT_STEP, paymentState, type OrderStatusKey } from "@/lib/order-meta";
+import { NEXT_STEP, isAwaitingCard, paymentState, type OrderStatusKey } from "@/lib/order-meta";
 import type { BoardOrder } from "@/lib/services/admin.service";
 import { cn } from "@/lib/utils";
 import OrderDrawer from "./OrderDrawer";
@@ -123,7 +123,9 @@ export default function OrderList({
       <ul className="divide-y divide-husk/10 overflow-hidden rounded-2xl border border-husk/10 bg-white">
         {orders.map((o) => {
           const pay = paymentState(o);
-          const next = NEXT_STEP[o.status as OrderStatusKey];
+          const awaitingCard = isAwaitingCard(o);
+          // never move an unpaid card order forward from the list
+          const next = awaitingCard ? undefined : NEXT_STEP[o.status as OrderStatusKey];
           const units = o.items.reduce((s, it) => s + it.quantity, 0);
           return (
             <li
@@ -173,8 +175,17 @@ export default function OrderList({
               {!compact && (
                 <div className="hidden text-sm md:block">
                   <p className="font-medium tabular-nums text-husk">{formatLKR(o.total)}</p>
-                  <p className={cn("text-xs", pay.kind === "PAID" ? "text-paddy-700" : "text-husk-soft")}>
-                    {pay.kind === "PAID" ? "Paid" : pay.kind === "COD" ? "COD" : `Due ${formatLKR(pay.due)}`}
+                  <p
+                    className={cn(
+                      "text-xs",
+                      pay.kind === "PAID" ? "text-paddy-700" : awaitingCard ? "font-medium text-amber-800" : "text-husk-soft",
+                    )}
+                  >
+                    {pay.kind === "PAID"
+                      ? o.paymentMethod === "PAYHERE" ? "Paid by card" : "Paid"
+                      : awaitingCard
+                        ? o.paymentStatus === "FAILED" ? "Card · failed" : "Card · not paid"
+                        : pay.kind === "COD" ? "COD" : `Due ${formatLKR(pay.due)}`}
                   </p>
                 </div>
               )}

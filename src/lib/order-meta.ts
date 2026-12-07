@@ -113,5 +113,9 @@ export function paymentState(o: PayInput): PaymentState {
   };
 }
 
+/** Card order whose payment hasn't cleared — not ready to pack yet. */
+export const isAwaitingCard = (o: { paymentMethod: string; paymentStatus: string }) =>
+  o.paymentMethod === "PAYHERE" && o.paymentStatus !== "PAID";
+
 export const paymentMethodLabel = (m: string) =>
   m === "PAYHERE" ? "Card / online" : "Cash on delivery";

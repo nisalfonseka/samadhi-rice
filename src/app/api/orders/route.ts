@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createOrder, OrderError } from "@/lib/services/order.service";
 import { auth } from "@/auth";
+import { rateLimit } from "@/lib/ratelimit";
 
 export const dynamic = "force-dynamic";
 
@@ -17,15 +18,26 @@ const orderSchema = z.object({
   items: z
     .array(
       z.object({
-        slug: z.string().min(1),
+        slug: z.string().min(1).max(120),
         weight: z.number().int(),
         qty: z.number().int().min(1).max(99),
       }),
     )
-    .min(1, "Your cart is empty"),
+    .min(1, "Your cart is empty")
+    .max(40, "Too many items in one order"),
 });
 
 export async function POST(req: Request) {
+  // every order sends SMS + email, so cap how fast one address can place them
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const rl = await rateLimit(`order:${ip}`, { limit: 8, windowSec: 600 });
+  if (!rl.success) {
+    return NextResponse.json(
+      { error: "Too many orders from this connection. Please wait a few minutes or call us." },
+      { status: 429 },
+    );
+  }
+
   let body: unknown;
   try {
     body = await req.json();

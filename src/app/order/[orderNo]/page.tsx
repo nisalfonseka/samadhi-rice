@@ -4,6 +4,9 @@ import type { Metadata } from "next";
 import { getOrderByNo } from "@/lib/services/order.service";
 import { formatLKR } from "@/lib/pricing";
 import { getSettings } from "@/lib/services/settings.service";
+import PaymentPoller from "./PaymentPoller";
+import { payCashInstead } from "./actions";
+import { reconcileCardPayment } from "@/lib/services/payment.service";
 
 export const dynamic = "force-dynamic";
 
@@ -21,34 +24,115 @@ const STEPS = [
 
 export default async function OrderConfirmationPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ orderNo: string }>;
+  searchParams: Promise<{ payment?: string }>;
 }) {
   const { orderNo } = await params;
-  const [order, settings] = await Promise.all([
+  const { payment } = await searchParams;
+  const [found, settings] = await Promise.all([
     getOrderByNo(orderNo).catch(() => null),
     getSettings(),
   ]);
-  if (!order) notFound();
+  if (!found) notFound();
+
+  // A card order we haven't seen paid: ask PayHere directly, in case its
+  // notify call is late or can't reach us. Re-read if that just paid it.
+  let order = found;
+  if (order.paymentMethod === "PAYHERE" && order.paymentStatus !== "PAID" && order.status !== "CANCELLED") {
+    if (await reconcileCardPayment(order)) order = (await getOrderByNo(orderNo)) ?? order;
+  }
+
+  const card = order.paymentMethod === "PAYHERE";
+  const paid = order.paymentStatus === "PAID";
+  // cod: normal order · paid: card cleared · confirming: back from PayHere,
+  // waiting for its server notice · unpaid: card payment not completed
+  const view = !card
+    ? "cod"
+    : paid
+      ? "paid"
+      : payment === "return" && order.paymentStatus === "PENDING"
+        ? "confirming"
+        : "unpaid";
+  const canRetry = view === "unpaid" && order.status === "PENDING";
+  const steps = view === "paid"
+    ? [...STEPS.slice(0, 3), { title: "Already paid", body: "Paid by card — nothing to pay on delivery." }]
+    : STEPS;
 
   return (
     <div className="bg-paper min-h-screen">
       <div className="mx-auto max-w-3xl px-5 pb-24 pt-32 sm:px-8 sm:pt-36">
-        {/* success header */}
+        {/* header — depends on payment state */}
         <div className="flex flex-col items-center text-center">
-          <span className="grid h-16 w-16 place-items-center rounded-full bg-paddy-700 text-rice-50">
-            <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" aria-hidden>
-              <path d="m5 12.5 4 4 10-10" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
-          <p className="kicker mt-6 text-clay-500">Thank you</p>
-          <h1 className="mt-3 font-display text-[clamp(2rem,4vw,3rem)] font-medium text-husk">
-            Your order is placed
-          </h1>
-          <p className="mt-3 text-husk-soft">
-            Order <span className="font-semibold text-husk">{order.orderNo}</span> ·
-            we&apos;ll be in touch on {order.phone} shortly.
-          </p>
+          {view === "cod" || view === "paid" ? (
+            <>
+              <span className="grid h-16 w-16 place-items-center rounded-full bg-paddy-700 text-rice-50">
+                <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" aria-hidden>
+                  <path d="m5 12.5 4 4 10-10" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+              <p className="kicker mt-6 text-clay-500">Thank you</p>
+              <h1 className="mt-3 font-display text-[clamp(2rem,4vw,3rem)] font-medium text-husk">
+                {view === "paid" ? "Payment received" : "Your order is placed"}
+              </h1>
+              <p className="mt-3 text-husk-soft">
+                Order <span className="font-semibold text-husk">{order.orderNo}</span> ·
+                we&apos;ll be in touch on {order.phone} shortly.
+              </p>
+            </>
+          ) : view === "confirming" ? (
+            <>
+              <span className="grid h-16 w-16 place-items-center rounded-full bg-rice-200">
+                <span className="h-7 w-7 animate-spin rounded-full border-[3px] border-paddy-900 border-t-transparent" aria-hidden />
+              </span>
+              <h1 className="mt-6 font-display text-[clamp(1.8rem,4vw,2.6rem)] font-medium text-husk">
+                Confirming your payment…
+              </h1>
+              <p className="mt-3 text-husk-soft">
+                Order <span className="font-semibold text-husk">{order.orderNo}</span> · this usually takes a few seconds.
+              </p>
+              <PaymentPoller />
+            </>
+          ) : (
+            <>
+              <span className="grid h-16 w-16 place-items-center rounded-full bg-amber-100 text-2xl font-semibold text-amber-800" aria-hidden>
+                !
+              </span>
+              <h1 className="mt-6 font-display text-[clamp(1.8rem,4vw,2.6rem)] font-medium text-husk">
+                Payment not completed
+              </h1>
+              <p className="mt-3 max-w-md text-husk-soft">
+                Order <span className="font-semibold text-husk">{order.orderNo}</span>{" "}
+                is saved, but the card
+                payment didn&apos;t go through. No money was taken.
+              </p>
+              {canRetry && (
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                  <Link
+                    href={`/pay/${order.orderNo}`}
+                    className="rounded-full bg-paddy-900 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-paddy-950"
+                  >
+                    Try paying again · {formatLKR(order.total)}
+                  </Link>
+                  {settings.codEnabled && (
+                    <form action={payCashInstead}>
+                      <input type="hidden" name="orderNo" value={order.orderNo} />
+                      <button
+                        type="submit"
+                        className="rounded-full border border-husk/20 px-6 py-3 text-sm font-medium text-husk transition-colors hover:border-husk/50"
+                      >
+                        Pay cash on delivery instead · {formatLKR(order.subtotal + order.deliveryFee)}
+                      </button>
+                    </form>
+                  )}
+                </div>
+              )}
+              {canRetry && settings.codEnabled && order.discount > 0 && (
+                <p className="mt-2 text-xs text-husk-soft">The 5% card discount only applies to card payments.</p>
+              )}
+            </>
+          )}
         </div>
 
         {/* order card */}
@@ -59,7 +143,11 @@ export default async function OrderConfirmationPage({
               <p className="font-display text-lg text-husk">{order.orderNo}</p>
             </div>
             <span className="rounded-full bg-harvest-500/15 px-3 py-1 text-sm font-medium text-harvest-700">
-              {order.paymentMethod === "PAYHERE" ? "Card payment" : "Cash on Delivery"} · {order.status.toLowerCase()}
+              {card
+                ? paid
+                  ? `Paid by card${order.paymentInfo ? ` · ${order.paymentInfo}` : ""}`
+                  : "Card payment · not paid yet"
+                : `Cash on delivery · ${order.status.toLowerCase()}`}
             </span>
           </div>
 
@@ -85,7 +173,7 @@ export default async function OrderConfirmationPage({
               <div className="flex justify-between text-paddy-700"><dt>Card payment discount (5%)</dt><dd>− {formatLKR(order.discount)}</dd></div>
             )}
             <div className="flex justify-between text-husk-soft"><dt>Delivery</dt><dd>{order.deliveryFee === 0 ? "Free" : formatLKR(order.deliveryFee)}</dd></div>
-            <div className="flex justify-between pt-2 font-display text-xl text-husk"><dt>Total to pay</dt><dd>{formatLKR(order.total)}</dd></div>
+            <div className="flex justify-between pt-2 font-display text-xl text-husk"><dt>{paid ? "Total paid" : "Total to pay"}</dt><dd>{formatLKR(order.total)}</dd></div>
           </dl>
         </div>
 
@@ -107,7 +195,7 @@ export default async function OrderConfirmationPage({
           <div className="rounded-3xl border border-husk/10 bg-rice-50 p-6">
             <h2 className="font-display text-lg text-husk">What happens next</h2>
             <ol className="mt-3 space-y-3">
-              {STEPS.map((s, i) => (
+              {steps.map((s, i) => (
                 <li key={s.title} className="flex gap-3">
                   <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-paddy-800 text-xs font-bold text-rice-50">
                     {i + 1}

@@ -3,11 +3,12 @@
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { recordOrderPayment, setOrderStatus, setOrderTracking } from "@/app/admin/actions";
+import { checkCardPayment, recordOrderPayment, setOrderStatus, setOrderTracking } from "@/app/admin/actions";
 import { formatLKR } from "@/lib/pricing";
 import { fmtDateTime, ago } from "@/lib/time";
 import {
   NEXT_STEP,
+  isAwaitingCard,
   STATUS_META,
   paymentMethodLabel,
   paymentState,
@@ -78,7 +79,8 @@ function DrawerBody({ order: o, onClose }: { order: BoardOrder; onClose: () => v
   const router = useRouter();
   const [pending, start] = useTransition();
   const status = o.status as OrderStatusKey;
-  const next = NEXT_STEP[status];
+  // an unpaid card order isn't ready to confirm — wait for PayHere
+  const next = isAwaitingCard(o) ? undefined : NEXT_STEP[status];
   const pay = paymentState(o);
   const kg = o.items.reduce((s, it) => s + it.weightKg * it.quantity, 0);
 
@@ -238,6 +240,7 @@ function PaymentCard({
   run: (fn: () => Promise<unknown>) => void;
 }) {
   const [amount, setAmount] = useState(String(o.amountPaid || ""));
+  const [check, setCheck] = useState<string | null>(null);
   return (
     <Card title="Payment">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -248,6 +251,27 @@ function PaymentCard({
           {pay.due > 0 ? `To collect ${formatLKR(pay.due)}` : "Paid"}
         </p>
       </div>
+      {o.paymentMethod === "PAYHERE" && (
+        <p className="mt-2 text-sm text-husk-soft">
+          {o.paymentStatus === "PAID"
+            ? `PayHere · ${o.paymentInfo ?? "card"}${o.paymentRef ? ` · ref ${o.paymentRef}` : ""}`
+            : o.paymentStatus === "FAILED"
+              ? `PayHere payment failed${o.paymentInfo ? ` (${o.paymentInfo})` : ""}. The customer can retry from their order page.`
+              : "Waiting for the customer to finish paying on PayHere. Don't pack this yet."}
+        </p>
+      )}
+      {o.paymentMethod === "PAYHERE" && o.paymentStatus !== "PAID" && (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <button
+            disabled={pending}
+            onClick={() => run(async () => setCheck((await checkCardPayment(o.id)).message))}
+            className="rounded-full border border-husk/15 px-4 py-2 text-sm font-medium text-husk transition-colors hover:border-paddy-900"
+          >
+            Check with PayHere
+          </button>
+          {check && <span className="text-xs text-husk-soft">{check}</span>}
+        </div>
+      )}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {pay.kind !== "PAID" ? (
           <button

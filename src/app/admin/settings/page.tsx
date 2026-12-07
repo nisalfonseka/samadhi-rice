@@ -3,6 +3,7 @@ import { saveShopSettings } from "@/app/admin/actions";
 import FreeDeliverySection from "@/components/admin/FreeDeliverySection";
 import BranchManager from "@/components/admin/BranchManager";
 import { prisma } from "@/lib/db";
+import { payhereConfig } from "@/lib/payhere";
 
 export const dynamic = "force-dynamic";
 
@@ -86,8 +87,9 @@ export default async function AdminSettingsPage() {
             </label>
             <label className="flex items-center gap-2.5 text-sm text-husk">
               <input type="checkbox" name="payhere_enabled" defaultChecked={s.payhereEnabled} className="h-4 w-4 accent-paddy-800" />
-              Card / online payments (customers get 5% off) — PayHere gateway needs merchant keys in <code className="mx-1 rounded bg-husk/8 px-1 py-px text-xs">.env.local</code>
+              Card / online payments through PayHere (customers get 5% off)
             </label>
+            <PayHereStatus enabled={s.payhereEnabled} />
           </div>
         </Section>
 
@@ -173,6 +175,54 @@ export default async function AdminSettingsPage() {
         </div>
         <BranchManager branches={branches} />
       </div>
+    </div>
+  );
+}
+
+/** Read-only PayHere readiness — keys live in env, never in the database. */
+function PayHereStatus({ enabled }: { enabled: boolean }) {
+  const cfg = payhereConfig();
+  const live = enabled && cfg.configured;
+  return (
+    <div className="ml-6 rounded-xl border border-husk/10 bg-white p-3 text-sm">
+      <p className="flex flex-wrap items-center gap-2">
+        <span
+          className={
+            live
+              ? "rounded-full bg-paddy-900/10 px-2 py-0.5 text-xs font-medium text-paddy-900"
+              : "rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900"
+          }
+        >
+          {live
+            ? "Card payments on"
+            : cfg.sandboxBlocked
+              ? "Blocked · sandbox keys on the live site"
+              : cfg.configured
+                ? "Keys found · switched off"
+                : "Merchant keys missing"}
+        </span>
+        <span className="text-husk-soft">
+          {cfg.sandbox ? "Sandbox (test mode — no real charges)" : "Live mode"}
+        </span>
+      </p>
+      <dl className="mt-2 grid gap-1 text-xs text-husk-soft sm:grid-cols-[9rem_1fr]">
+        <dt>Merchant ID</dt>
+        <dd className="text-husk">{cfg.merchantId.length >= 4 ? cfg.merchantId : "not set (PAYHERE_MERCHANT_ID)"}</dd>
+        <dt>Merchant secret</dt>
+        <dd className="text-husk">{cfg.secret.length >= 8 ? "set" : "not set (PAYHERE_MERCHANT_SECRET)"}</dd>
+        <dt>Payment check API</dt>
+        <dd className="text-husk">
+          {cfg.apiConfigured ? "set (PayHere is asked directly if a payment is late)" : "not set (PAYHERE_APP_ID / PAYHERE_APP_SECRET)"}
+        </dd>
+        <dt>Payment notify URL</dt>
+        <dd className="break-all text-husk">{cfg.notifyBase}/api/payhere/notify</dd>
+      </dl>
+      {!cfg.notifyBase.startsWith("https://") && (
+        <p className="mt-2 text-xs text-amber-800">
+          PayHere can&apos;t reach a localhost address, so payments won&apos;t be marked paid here. Test on
+          the deployed site, or set PAYHERE_NOTIFY_BASE_URL to a public tunnel URL.
+        </p>
+      )}
     </div>
   );
 }
