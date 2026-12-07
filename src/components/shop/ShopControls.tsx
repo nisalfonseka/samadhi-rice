@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 type Cat = { name: string; slug: string; count: number };
 
 const SORTS = [
-  { value: "featured", label: "Featured" },
+  { value: "featured", label: "Popular" },
   { value: "price-asc", label: "Lowest price" },
   { value: "price-desc", label: "Highest price" },
   { value: "rating", label: "Top rated" },

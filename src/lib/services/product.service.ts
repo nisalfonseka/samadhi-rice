@@ -31,6 +31,7 @@ export type ProductDTO = {
   weights: number[];
   discountPercent: number;
   hotDeal: boolean;
+  riceType: string | null;
   grain: { light: string; mid: string; dark: string };
   images: string[];
   category: { name: string; slug: string } | null;
@@ -65,6 +66,7 @@ export function toProductDTO(p: ProductWithCategory): ProductDTO {
     weights: p.weights.length ? p.weights : [1, 5, 10, 25],
     discountPercent: p.discountPercent ?? 0,
     hotDeal: p.hotDeal ?? false,
+    riceType: p.riceType ?? null,
     grain: {
       light: p.grainLight ?? DEFAULT_GRAIN.light,
       mid: p.grainMid ?? DEFAULT_GRAIN.mid,
@@ -77,8 +79,20 @@ export function toProductDTO(p: ProductWithCategory): ProductDTO {
   };
 }
 
+/**
+ * Popularity: most-opened products first, then most-seen, then most-ordered.
+ * Every homepage section and the shop's default "Popular" sort use this, so
+ * nothing needs placing on the homepage by hand.
+ */
+export const POPULAR_ORDER: Prisma.ProductOrderByWithRelationInput[] = [
+  { clicks: "desc" },
+  { impressions: "desc" },
+  { orderItems: { _count: "desc" } },
+  { name: "asc" },
+];
+
 const ORDER_BY: Record<ProductSort, Prisma.ProductOrderByWithRelationInput[]> = {
-  featured: [{ featured: "desc" }, { reviewsCount: "desc" }],
+  featured: POPULAR_ORDER,
   "price-asc": [{ pricePerKg: "asc" }],
   "price-desc": [{ pricePerKg: "desc" }],
   rating: [{ rating: "desc" }],
@@ -160,42 +174,6 @@ export const getProductsPage = unstable_cache(
     };
   },
   ["products-page"],
-  { revalidate: 300, tags: ["products"] },
-);
-
-export const getFeaturedProducts = unstable_cache(
-  async (limit = 4): Promise<ProductDTO[]> => {
-    const products = await prisma.product.findMany({
-      where: { featured: true },
-      orderBy: { reviewsCount: "desc" },
-      take: limit,
-      include: {
-        category: true,
-        reviews: { where: { approved: true }, select: { rating: true } },
-      },
-    });
-    return products.map(toProductDTO);
-  },
-  ["featured-products"],
-  { revalidate: 300, tags: ["products"] },
-);
-
-export const getHotDealProducts = unstable_cache(
-  async (limit = 8): Promise<ProductDTO[]> => {
-    const products = await prisma.product.findMany({
-      where: {
-        OR: [{ hotDeal: true }, { discountPercent: { gt: 0 } }],
-      },
-      orderBy: [{ discountPercent: "desc" }, { reviewsCount: "desc" }],
-      take: limit,
-      include: {
-        category: true,
-        reviews: { where: { approved: true }, select: { rating: true } },
-      },
-    });
-    return products.map(toProductDTO);
-  },
-  ["hot-deal-products"],
   { revalidate: 300, tags: ["products"] },
 );
 

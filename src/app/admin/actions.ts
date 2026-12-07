@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { RICE_TYPE_VALUES, riceTypeLabel } from "@/lib/rice-type";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { assertAdmin } from "@/lib/admin-guard";
@@ -153,8 +154,7 @@ const productSchema = z.object({
   cookingTips: z.string().trim().max(1000).optional(),
   pricePerKg: z.coerce.number().int().min(0).max(1_000_000),
   stockKg: z.coerce.number().int().min(0).max(1_000_000),
-  featured: z.coerce.boolean(),
-  hotDeal: z.coerce.boolean(),
+  riceType: z.enum(RICE_TYPE_VALUES, { message: "Choose a rice type: Traditional or Daily use" }),
   discountPercent: z.coerce.number().int().min(0).max(90).default(0),
   grainLight: z.string().trim().max(20).optional(),
   grainMid: z.string().trim().max(20).optional(),
@@ -176,8 +176,6 @@ function parseProduct(formData: FormData) {
   return productSchema.safeParse({
     ...raw,
     slug,
-    featured: formData.get("featured") === "on" || formData.get("featured") === "true",
-    hotDeal: formData.get("hotDeal") === "on" || formData.get("hotDeal") === "true",
     images,
   });
 }
@@ -194,8 +192,7 @@ function productData(data: z.infer<typeof productSchema>) {
     cookingTips: data.cookingTips || null,
     pricePerKg: data.pricePerKg,
     stockKg: data.stockKg,
-    featured: data.featured,
-    hotDeal: data.hotDeal,
+    riceType: data.riceType,
     discountPercent: data.discountPercent,
     grainLight: data.grainLight || null,
     grainMid: data.grainMid || null,
@@ -220,7 +217,9 @@ export async function createProduct(
   });
   await logActivity(session.user, "Created product", { entity: parsed.data.slug });
 
+  revalidateTag("products", { expire: 0 });
   revalidatePath("/admin/products");
+  revalidatePath("/");
   revalidatePath("/shop");
   redirect("/admin/products");
 }
@@ -242,7 +241,9 @@ export async function updateProduct(
   await prisma.product.update({ where: { id }, data: productData(parsed.data) });
   await logActivity(session.user, "Updated product", { entity: parsed.data.slug });
 
+  revalidateTag("products", { expire: 0 });
   revalidatePath("/admin/products");
+  revalidatePath("/");
   revalidatePath(`/shop/${parsed.data.slug}`);
   revalidatePath("/shop");
   redirect("/admin/products");
@@ -252,33 +253,19 @@ export async function deleteProduct(id: string) {
   const session = await assertAdmin();
   const p = await prisma.product.delete({ where: { id } });
   await logActivity(session.user, "Deleted product", { entity: p.slug });
+  revalidateTag("products", { expire: 0 });
   revalidatePath("/admin/products");
+  revalidatePath("/");
   revalidatePath("/shop");
 }
 
-export async function toggleFeatured(id: string) {
+export async function setProductRiceType(id: string, riceType: string) {
   const session = await assertAdmin();
-  const p = await prisma.product.findUnique({ where: { id } });
-  if (!p) return;
-  await prisma.product.update({ where: { id }, data: { featured: !p.featured } });
-  await logActivity(session.user, p.featured ? "Unfeatured product" : "Featured product", {
-    entity: p.slug,
-  });
-  revalidatePath("/admin/products");
-  revalidatePath("/admin/homepage");
-  revalidatePath("/");
-}
-
-export async function toggleHotDeal(id: string) {
-  const session = await assertAdmin();
-  const p = await prisma.product.findUnique({ where: { id } });
-  if (!p) return;
-  await prisma.product.update({ where: { id }, data: { hotDeal: !p.hotDeal } });
-  await logActivity(
-    session.user,
-    p.hotDeal ? "Removed from hot deals" : "Marked as hot deal",
-    { entity: p.slug },
-  );
+  const parsed = z.enum(RICE_TYPE_VALUES).safeParse(riceType);
+  if (!parsed.success) return;
+  const p = await prisma.product.update({ where: { id }, data: { riceType: parsed.data } });
+  await logActivity(session.user, `Set rice type: ${riceTypeLabel(parsed.data)}`, { entity: p.slug });
+  revalidateTag("products", { expire: 0 });
   revalidatePath("/admin/products");
   revalidatePath("/admin/homepage");
   revalidatePath("/");
@@ -292,6 +279,7 @@ export async function setDiscount(id: string, discountPercent: number) {
     data: { discountPercent: pct },
   });
   await logActivity(session.user, "Set discount", { entity: p.slug, detail: `${pct}%` });
+  revalidateTag("products", { expire: 0 });
   revalidatePath("/admin/products");
   revalidatePath("/admin/homepage");
   revalidatePath("/");
@@ -303,6 +291,7 @@ export async function updateStock(id: string, stockKg: number) {
   const value = Math.max(0, Math.min(1_000_000, Math.floor(stockKg)));
   const p = await prisma.product.update({ where: { id }, data: { stockKg: value } });
   await logActivity(session.user, "Updated stock", { entity: p.slug, detail: `${value}kg` });
+  revalidateTag("products", { expire: 0 });
   revalidatePath("/admin/products");
   revalidatePath("/shop");
 }

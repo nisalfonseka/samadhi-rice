@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import RiceBag from "@/components/shop/RiceBag";
@@ -11,6 +11,7 @@ import { useWishlist } from "@/providers/WishlistProvider";
 import { priceFor, basePriceFor, formatLKR } from "@/lib/pricing";
 import type { ProductDTO } from "@/lib/services/product.service";
 import { cn, cloudinaryLoader } from "@/lib/utils";
+import { trackImpression } from "@/lib/track";
 
 export default function ProductCard({
   product,
@@ -25,6 +26,24 @@ export default function ProductCard({
   const [added, setAdded] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
+  const cardRef = useRef<HTMLElement>(null);
+
+  // impression: counted once per session when half the card is on screen
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          trackImpression(product.slug);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.5 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [product.slug]);
 
   const price = priceFor(product.pricePerKg, weight, product.discountPercent);
   const basePrice = basePriceFor(product.pricePerKg, weight);
@@ -57,6 +76,7 @@ export default function ProductCard({
 
   return (
     <article
+      ref={cardRef}
       className={cn(
         "group relative flex flex-col overflow-hidden rounded-3xl border border-husk/10 bg-white transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-husk/20 hover:shadow-[0_18px_40px_-28px_rgba(34,31,23,0.45)]",
         className,

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { riceTypeLabel } from "@/lib/rice-type";
 import { getAdminProducts } from "@/lib/services/admin.service";
 import { formatLKR } from "@/lib/pricing";
 import AdminProductActions from "@/components/admin/AdminProductActions";
@@ -32,7 +33,7 @@ export default async function AdminProductsPage() {
               <th className="px-5 py-3 font-medium">Category</th>
               <th className="px-5 py-3 font-medium">Price / kg</th>
               <th className="px-5 py-3 font-medium">Stock</th>
-              <th className="px-5 py-3 font-medium">Status</th>
+              <th className="px-5 py-3 font-medium">Type</th>
               <th className="px-5 py-3" />
             </tr>
           </thead>
@@ -58,11 +59,16 @@ export default async function AdminProductsPage() {
                 </td>
                 <td className="px-5 py-3">
                   <div className="flex flex-wrap gap-1.5">
-                    {p.featured && (
-                      <span className="rounded-full bg-paddy-800/10 px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wide text-paddy-700">
-                        Featured
-                      </span>
-                    )}
+                    <span
+                      className={
+                        p.riceType
+                          ? "rounded-full bg-paddy-900/10 px-2 py-0.5 text-[0.7rem] font-medium text-paddy-900"
+                          : "rounded-full bg-amber-100 px-2 py-0.5 text-[0.7rem] font-medium text-amber-900"
+                      }
+                    >
+                      {riceTypeLabel(p.riceType)}
+                    </span>
+                    <span className="text-[0.7rem] tabular-nums text-husk-soft">{p.clicks} opens</span>
                   </div>
                 </td>
                 <td className="px-5 py-3">

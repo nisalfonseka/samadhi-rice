@@ -62,14 +62,16 @@ export async function getDashboardStats() {
 
 export async function getAdminProducts() {
   return prisma.product.findMany({
-    orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
+    orderBy: [{ clicks: "desc" }, { impressions: "desc" }, { createdAt: "desc" }],
     select: {
       id: true,
       name: true,
       slug: true,
       pricePerKg: true,
       stockKg: true,
-      featured: true,
+      riceType: true,
+      clicks: true,
+      impressions: true,
       grainMid: true,
       category: { select: { name: true } },
     },

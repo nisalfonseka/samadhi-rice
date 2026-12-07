@@ -167,7 +167,7 @@ async function catalogueText(): Promise<string> {
   }[] = [];
   try {
     products = await prisma.product.findMany({
-      orderBy: { featured: "desc" },
+      orderBy: [{ clicks: "desc" }, { impressions: "desc" }],
       select: {
         name: true,
         variety: true,

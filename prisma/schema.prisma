@@ -105,7 +105,13 @@ model Product {
   grainDark       String?
   images          String[] // Cloudinary URLs
   weights         Int[]       @default([1, 5, 10, 25])
-  featured        Boolean     @default(false)
+  featured        Boolean     @default(false) // legacy — homepage is automatic now
+  // Homepage grouping, chosen when the product is added: TRADITIONAL | DAILY
+  riceType        String?
+  // Popularity signals — product page opens and times the card was seen.
+  // Homepage sections and the shop's "Popular" sort rank by these.
+  clicks          Int         @default(0)
+  impressions     Int         @default(0)
   cookingTips     String?
   category        Category?   @relation(fields: [categoryId], references: [id])
   categoryId      String?
@@ -119,6 +125,7 @@ model Product {
   @@index([slug])
   @@index([categoryId])
   @@index([featured])
+  @@index([riceType])
 }
 
 model Order {

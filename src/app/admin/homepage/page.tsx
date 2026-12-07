@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { getSettings } from "@/lib/services/settings.service";
-import ProductHomepageRow from "@/components/admin/ProductHomepageRow";
+import ProductRankRow from "@/components/admin/ProductRankRow";
+import { POPULAR_ORDER } from "@/lib/services/product.service";
 import SectionToggleRow from "@/components/admin/SectionToggleRow";
 
 export const dynamic = "force-dynamic";
@@ -10,12 +11,13 @@ export default async function AdminHomepageEditor() {
   const [settings, products] = await Promise.all([
     getSettings(),
     prisma.product.findMany({
-      orderBy: [{ featured: "desc" }, { hotDeal: "desc" }, { name: "asc" }],
+      orderBy: POPULAR_ORDER,
     }),
   ]);
 
-  const featuredCount = products.filter((p) => p.featured).length;
-  const offerCount = products.filter((p) => p.hotDeal || p.discountPercent > 0).length;
+  const count = (t: string) => products.filter((p) => p.riceType === t).length;
+  const offerCount = products.filter((p) => p.discountPercent > 0).length;
+  const untyped = products.filter((p) => !p.riceType).length;
 
   return (
     <div>
@@ -42,36 +44,52 @@ export default async function AdminHomepageEditor() {
         </div>
       </section>
 
-      {/* products */}
+      {/* products — ranked automatically */}
       <section className="mb-8">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="font-display text-2xl text-husk">Products on the homepage</h2>
-            <p className="text-sm text-husk-soft">
-              <strong className="text-husk">{featuredCount}</strong> in Most popular ·{" "}
-              <strong className="text-husk">{offerCount}</strong> in On offer · everything else shows under More rice
+            <h2 className="font-display text-2xl text-husk">Product ranking</h2>
+            <p className="max-w-2xl text-sm text-husk-soft">
+              Automatic. Products shoppers open most rank first, then the ones seen most. The same
+              order is used in every section. Top 4 show as Most popular; a sale discount puts a
+              product under On offer.
+            </p>
+            <p className="mt-1.5 text-sm text-husk-soft">
+              <strong className="text-husk">{count("TRADITIONAL")}</strong> Traditional ·{" "}
+              <strong className="text-husk">{count("DAILY")}</strong> Daily use ·{" "}
+              <strong className="text-husk">{offerCount}</strong> on offer
+              {untyped > 0 && (
+                <span className="text-amber-800"> · {untyped} without a type (shown under More rice)</span>
+              )}
             </p>
           </div>
           <Link
             href="/admin/products/new"
-            className="rounded-full bg-paddy-800 px-4 py-2 text-sm font-medium text-rice-50 hover:bg-paddy-900"
+            className="rounded-full bg-paddy-900 px-4 py-2 text-sm font-medium text-rice-50 hover:bg-paddy-950"
           >
             + New product
           </Link>
         </div>
-        <ul className="space-y-2.5">
-          {products.map((p) => (
-            <ProductHomepageRow
+        <div className="mb-1.5 hidden grid-cols-[2rem_1fr_9rem_5rem_5rem] gap-x-3 px-3 text-xs text-husk-soft sm:grid">
+          <span className="text-center">#</span>
+          <span>Product</span>
+          <span>Rice type</span>
+          <span className="text-right">Page opens</span>
+          <span className="text-right">Times seen</span>
+        </div>
+        <ul className="space-y-2">
+          {products.map((p, i) => (
+            <ProductRankRow
               key={p.id}
+              rank={i + 1}
               product={{
                 id: p.id,
-                slug: p.slug,
                 name: p.name,
-                pricePerKg: p.pricePerKg,
-                featured: p.featured,
-                hotDeal: p.hotDeal,
+                riceType: p.riceType,
+                discountPercent: p.discountPercent,
+                clicks: p.clicks,
+                impressions: p.impressions,
                 grainMid: p.grainMid,
-                stockKg: p.stockKg,
               }}
             />
           ))}
@@ -90,7 +108,7 @@ export default async function AdminHomepageEditor() {
           <SectionToggleRow
             settingKey="section_hot_products"
             label="Most popular"
-            description="Popular products grid right below the hero."
+            description="Top 4 products by popularity, right below the hero."
             enabled={settings.sectionHotProducts}
           />
           <SectionToggleRow

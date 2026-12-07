@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { ProductFormState } from "@/app/admin/actions";
 import ImageUploader from "@/components/admin/ImageUploader";
 import { cn } from "@/lib/utils";
+import { RICE_TYPES } from "@/lib/rice-type";
 
 type Initial = {
   name?: string;
@@ -17,12 +18,13 @@ type Initial = {
   cookingTips?: string | null;
   pricePerKg?: number;
   stockKg?: number;
-  featured?: boolean;
+  riceType?: string | null;
+  clicks?: number;
+  impressions?: number;
   grainLight?: string | null;
   grainMid?: string | null;
   grainDark?: string | null;
   images?: string[];
-  hotDeal?: boolean;
   discountPercent?: number;
 };
 
@@ -79,6 +81,33 @@ export default function ProductForm({
                 }}
               />
             </Field>
+            <fieldset className="sm:col-span-2">
+              <legend className="mb-1.5 text-sm font-medium text-husk">Rice type</legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {RICE_TYPES.map((t) => (
+                  <label
+                    key={t.value}
+                    className="flex cursor-pointer items-start gap-3 rounded-xl border border-husk/15 bg-white p-3 text-sm transition-colors hover:border-husk/35 has-[:checked]:border-paddy-900 has-[:checked]:bg-paddy-50"
+                  >
+                    <input
+                      type="radio"
+                      name="riceType"
+                      value={t.value}
+                      required
+                      defaultChecked={initial?.riceType === t.value}
+                      className="mt-0.5 h-4 w-4 accent-paddy-800"
+                    />
+                    <span>
+                      <span className="font-medium text-husk">{t.label}</span>
+                      <span className="block text-xs text-husk-soft">{t.hint}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <p className="mt-1.5 text-xs text-husk-soft">
+                Decides which homepage section it appears in.
+              </p>
+            </fieldset>
             <Field label="Category">
               <select name="categoryId" defaultValue={initial?.categoryId ?? ""} className="ctrl">
                 <option value="">Choose a category</option>
@@ -162,23 +191,23 @@ export default function ProductForm({
 
       {/* side: visibility + save */}
       <div className="space-y-5 lg:sticky lg:top-6 lg:self-start">
-        <Panel title="Show on homepage">
-          <div className="space-y-3">
-            <label className="flex items-start gap-3 text-sm text-husk">
-              <input type="checkbox" name="featured" defaultChecked={initial?.featured ?? false} className="mt-0.5 h-4 w-4 accent-paddy-800" />
-              <span>
-                Most popular
-                <span className="block text-xs text-husk-soft">Shown in the &ldquo;Most popular&rdquo; section</span>
-              </span>
-            </label>
-            <label className="flex items-start gap-3 text-sm text-husk">
-              <input type="checkbox" name="hotDeal" defaultChecked={initial?.hotDeal ?? false} className="mt-0.5 h-4 w-4 accent-paddy-800" />
-              <span>
-                On offer
-                <span className="block text-xs text-husk-soft">Shown in the &ldquo;On offer&rdquo; section (products with a sale discount appear there automatically)</span>
-              </span>
-            </label>
-          </div>
+        <Panel title="Homepage">
+          <p className="text-sm text-husk-soft">
+            Placement is automatic. Products shoppers open and see most move to the top of
+            every section. A sale discount puts it under &ldquo;On offer&rdquo;.
+          </p>
+          {initial?.clicks !== undefined && (
+            <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-husk/10 pt-4 text-sm">
+              <div>
+                <dt className="text-xs text-husk-soft">Page opens</dt>
+                <dd className="font-semibold tabular-nums text-husk">{initial.clicks.toLocaleString()}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-husk-soft">Times seen</dt>
+                <dd className="font-semibold tabular-nums text-husk">{(initial.impressions ?? 0).toLocaleString()}</dd>
+              </div>
+            </dl>
+          )}
         </Panel>
 
         <div className="flex items-center gap-3">

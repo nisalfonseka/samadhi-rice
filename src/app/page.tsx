@@ -5,8 +5,6 @@ import type { Metadata } from "next";
 import Hero from "@/components/home/Hero";
 import ProductGridSection from "@/components/home/HotProducts";
 import {
-  getFeaturedProducts,
-  getHotDealProducts,
   getProducts,
 } from "@/lib/services/product.service";
 import Testimonials from "@/components/home/Testimonials";
@@ -24,7 +22,7 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const [s, primaryBranch, catalogueFacts, homepageReviews, popular, onOffer, allProducts] = await Promise.all([
+  const [s, primaryBranch, catalogueFacts, homepageReviews, ranked] = await Promise.all([
     getSettings(),
     prisma.branch
       .findFirst({ orderBy: { position: "asc" } })
@@ -60,16 +58,16 @@ export default async function Home() {
           })),
       )
       .catch(() => []),
-    getFeaturedProducts(8).catch(() => []),
-    getHotDealProducts(8).catch(() => []),
-    getProducts({}).catch(() => []),
+    getProducts({ sort: "featured" }).catch(() => []),
   ]);
 
-  // "More rice" only lists what the two sections above didn't already show
-  const shownSlugs = new Set([
-    ...(s.sectionHotProducts ? popular : []),
-    ...onOffer,
-  ].map((p) => p.slug));
+  // Everything is already ranked by popularity (clicks → impressions → orders),
+  // so each section is just a slice of the same list.
+  const popular = ranked.slice(0, 4);
+  const onOffer = ranked.filter((p) => p.discountPercent > 0);
+  const traditional = ranked.filter((p) => p.riceType === "TRADITIONAL");
+  const daily = ranked.filter((p) => p.riceType === "DAILY");
+  const untyped = ranked.filter((p) => p.riceType !== "TRADITIONAL" && p.riceType !== "DAILY");
 
   const sameAs = [
     s.socialFacebook,
@@ -143,7 +141,7 @@ export default async function Home() {
         <ProductGridSection
           id="popular"
           title="Most popular"
-          intro="The rice our customers order most."
+          intro="What shoppers are looking at most right now."
           link={{ label: "Shop all rice", href: "/shop" }}
           products={popular}
         />
@@ -156,11 +154,23 @@ export default async function Home() {
         products={onOffer}
       />
       <ProductGridSection
-        id="all-rice"
-        title={popular.length || onOffer.length ? "More rice" : "Our rice"}
-        intro="Every other variety we stock."
+        id="traditional"
+        title="Traditional rice"
+        intro="Heirloom Sri Lankan varieties, grown and milled the old way."
+        products={traditional}
+      />
+      <ProductGridSection
+        id="daily"
+        tone="sand"
+        title="Daily rice"
+        intro="Everyday rice for the family table."
+        products={daily}
+      />
+      <ProductGridSection
+        id="more-rice"
+        title="More rice"
         link={{ label: "Browse with filters", href: "/shop" }}
-        products={allProducts.filter((p) => !shownSlugs.has(p.slug))}
+        products={untyped}
       />
       {s.sectionTestimonials && homepageReviews.length > 0 && (
         <Testimonials reviews={homepageReviews} />

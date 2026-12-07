@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import ProductGallery from "@/components/shop/ProductGallery";
 import ProductBuyPanel from "@/components/shop/ProductBuyPanel";
+import TrackProductView from "@/components/shop/TrackProductView";
 import ProductCard from "@/components/shop/ProductCard";
 import { cache } from "react";
 import {
@@ -140,6 +141,7 @@ export default async function ProductPage({ params }: { params: Params }) {
   return (
     <div className="bg-paper min-h-screen">
       <JsonLd data={jsonLd} />
+      <TrackProductView slug={product.slug} />
 
       <div className="mx-auto max-w-7xl px-4 pb-20 pt-[6.75rem] sm:px-8 sm:pb-24 sm:pt-36">
         {/* breadcrumb */}
