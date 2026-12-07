@@ -29,9 +29,12 @@ export function payhereConfig() {
   const appSecret = (process.env.PAYHERE_APP_SECRET ?? "").trim();
   // A production deploy left on sandbox keys would let anyone "pay" with a
   // public test card and get real rice. Refuse unless explicitly allowed.
+  // (the live shop runs on our own server, so recognise it by its address too)
+  const liveSite =
+    process.env.VERCEL_ENV === "production" || /^https:\/\/(www\.)?samadhirice\.lk$/i.test(siteUrl);
   const sandboxBlocked =
     sandbox &&
-    process.env.VERCEL_ENV === "production" &&
+    liveSite &&
     (process.env.PAYHERE_ALLOW_SANDBOX ?? "").trim().toLowerCase() !== "true";
   return {
     merchantId,
